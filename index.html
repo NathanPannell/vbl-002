@@ -240,8 +240,8 @@ const LOOKS = {
 })();
 // Modes shown on the title screen. Remove 'duo' if it doesn't fit the game.
 const MODES = [
-  { id: 'cpu', label: 'Play vs CPU', players: 2, cpu: [1] },
-  { id: 'friend', label: 'Play vs Friend', players: 2, remote: [1], onPick: () => NET.open(), onRestart: () => NET.open() },
+  { id: 'cpu', label: 'Play with CPU', players: 2, cpu: [1] },
+  { id: 'friend', label: 'Play with a Friend', players: 2, remote: [1], onPick: () => NET.open(), onRestart: () => NET.open() },
 ];
 
 // ---------- canvas + unit ----------
@@ -1074,7 +1074,7 @@ function uiFrame(online){
   if(inputLock) scr = '';
   else if(state === 'title'){
     scr = `<h1 class="logo ol">${esc(THEME.name)}</h1><ul class="how ol">${THEME.howTo.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` + (best ? `<div class="chip" style="--d:.2s">${ICON.trophy}Best ${best}</div>` : '');
-    play = 'Play vs CPU'; tap = '';
+    play = 'Play with CPU'; tap = '';
   } else if(state === 'play' && paused){ scr = '<h1 class="logo ol">Paused</h1>'; play = 'Resume'; }
   else if(over){
     if(solo) scr = `<div class="panel"><div class="rib ol">${GAME.overTitle ? GAME.overTitle() : (newBest ? 'New best!' : 'Game over')}</div>${newBest ? '<div class="rays"></div>' : ''}<div class="lbl" style="--d:.15s">Score</div><div class="big ol" data-to="${players[0].score}" style="--d:.2s">0</div><br>`

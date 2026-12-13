@@ -73,7 +73,7 @@ window.UI = (() => {
   // keep the colour row and how-to line just above the buttons, whatever the viewport; tell the scene how much room is left
   let homeTop = 0, placeN = 0;
   function placeHome() { if (placeN++ % 8) return; try { let top = innerHeight; for (const el of document.querySelectorAll('#play, #modes button')) { if (el.hidden || !el.offsetParent) continue; const r = el.getBoundingClientRect(); if (r.height > 4 && r.top > innerHeight * 0.3) top = Math.min(top, r.top); } if (top >= innerHeight) top = innerHeight * 0.8;
-    homeTop = top; if (colsEl) colsEl.style.bottom = Math.round(innerHeight - top + 12) + 'px'; if (howEl) howEl.style.bottom = Math.round(innerHeight - top + 66) + 'px'; } catch (e) {} }
+    homeTop = top; if (colsEl) colsEl.style.bottom = Math.round(innerHeight - top + 40) + 'px'; if (howEl) howEl.style.bottom = Math.round(innerHeight - top + 96) + 'px'; } catch (e) {} }
   let colSyncAt = 0; function syncColsLazy(t) { if (t - colSyncAt > 1) { colSyncAt = t; syncCols(); } }
 
   // ---------- drawing helpers ----------
@@ -472,8 +472,8 @@ window.UI = (() => {
   }
 
   // ---------- WIN / LOSE ----------
-  const WHY_W = { sky: 'You burst into the sky!', flower: 'First to the top!', higher: 'You climbed highest!', out: 'Last chameleon hanging!' };
-  const WHY_L = { sky: 'They reached the sky first', flower: 'They got there first', higher: 'They climbed higher', out: 'Out of lives' };
+  const WHY_W = { sky: 'We burst into the sky!', flower: 'We made it to the top!', higher: 'Teamwork to the top!', out: 'One of us made it!' };
+  const WHY_L = { sky: 'The water caught us', flower: 'So close to the top', higher: 'The water caught us', out: 'Out of lives' };
   function result() { let r = null; try { r = G().result || null; } catch (e) {} return r; }
   let split3d = false;
   function overScene(g, t, age) {
@@ -500,7 +500,7 @@ window.UI = (() => {
       const why = r && r.why || 'higher';
       if (win) skyScene(g, w, h, t, age, k, u); else jungle(g, t, 0);
       if (win) {
-        title(g, 'YOU WIN!', cx, split ? h * 0.2 : h * 0.18, Math.min(w * 0.2, 86 * u), '#ffd23f', -0.05 + Math.sin(t * 2) * 0.02);
+        title(g, 'WE WIN!', cx, split ? h * 0.2 : h * 0.18, Math.min(w * 0.2, 86 * u), '#ffd23f', -0.05 + Math.sin(t * 2) * 0.02);
         label(g, WHY_W[why] || WHY_W.higher, cx, (split ? h * 0.2 : h * 0.18) + 58 * u, 20 * u + 4, '#fff8e0', w * 0.86);
         confettiDraw(g, w, h, t, age);
       } else {
@@ -514,12 +514,12 @@ window.UI = (() => {
         for (let i = 0; i < 6; i++) { const dx = cx + s * 0.2 + (i - 2.5) * 14 * u, dy = cy + 30 * u + ((t * 140 + i * 37) % (s * 0.6)); flat(g, dx, dy, 2.4, 6, 'rgba(140,190,255,.85)'); }
         // a fallen leaf drifting
         leafShape(g, w * 0.2 + Math.sin(t) * 20, (t * 30) % h, t, 22 * u, [LEAF[0], LEAF[1], LEAF[2]], 2);
-        title(g, 'YOU LOSE', cx, split ? h * 0.2 : h * 0.18, Math.min(w * 0.18, 80 * u), '#b9a6d8', 0.04);
+        title(g, 'WE LOSE', cx, split ? h * 0.2 : h * 0.18, Math.min(w * 0.18, 80 * u), '#b9a6d8', 0.04);
         label(g, WHY_L[why] || WHY_L.higher, cx, (split ? h * 0.2 : h * 0.18) + 56 * u, 20 * u + 4, '#fff0e0', w * 0.86);
       }
       // heights
       if (r && typeof r.me === 'number' && !split) {
-        const yy = h * 0.8, txt = r.them != null ? `You ${r.me} m  ·  Them ${r.them} m` : `You climbed ${r.me} m`;
+        const yy = h * 0.8, tot = (+r.me || 0) + (+r.them || 0), txt = `Team fruit: ${tot}`;
         label(g, txt, cx, yy, 18 * u + 4, '#fff8e0', w * 0.86);
       } else if (split && p && typeof p.maxY === 'number') label(g, `${Math.floor(p.maxY)} m`, cx, h * 0.84, 22 * u, '#fff8e0');
     } finally { W = saveW; H = saveH; }
@@ -547,7 +547,10 @@ window.UI = (() => {
     // speed lines
     for (let i = 0; i < 6; i++) { const ly = h * (0.4 + i * 0.06), lx = ((t * 600 + i * 173) % (w * 1.6)) - w * 0.3; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx - 80 * u, ly + 30 * u); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.stroke(); }
     // soaring chameleon: arcs up across the sky, body tilted, tongue flapping behind
-    const s = Math.min(w * 0.42, h * 0.24), pop = backOut((age - 0.1) / 0.5), fx = w * 0.42 + Math.sin(t * 0.9) * w * 0.06, fy = h * 0.56 + Math.sin(t * 1.8) * 10 * u - (1 - Math.min(1, age / 0.6)) * h * 0.4;
+    const s = Math.min(w * 0.42, h * 0.24), pop = backOut((age - 0.1) / 0.5), fx = w * 0.56 + Math.sin(t * 0.9) * w * 0.06, fy = h * 0.56 + Math.sin(t * 1.8) * 10 * u - (1 - Math.min(1, age / 0.6)) * h * 0.4;
+    const k2 = k === 1 ? 0 : 1, fx2 = fx - s * 0.75, fy2 = fy + s * 0.55 + Math.sin(t * 1.8 + 1.2) * 8 * u;
+    if (!split3d && cham3d('win2', k2, fx2, fy2, s * Math.max(0.01, pop) * 1.05, t + 0.7, { mood: 'win', rz: 0.3 + Math.sin(t * 1.8 + 1) * 0.06 })) {}
+    else cham(g, fx2, fy2, s * 0.85 * Math.max(0.01, pop), k2, { dir: 1, mood: 'win', t: t + 0.7, rot: -0.3, legLift: 1 });
     if (!split3d && cham3d('win', k, fx, fy, s * Math.max(0.01, pop) * 1.25, t, { mood: 'win', rz: 0.25 + Math.sin(t * 1.8) * 0.06 })) {
       for (let i = 0; i < 4; i++) sparkle(g, fx + Math.cos(t * 3 + i * 1.6) * s * 0.8, fy + Math.sin(t * 3 + i * 1.6) * s * 0.55, 8 + 4 * Math.sin(t * 6 + i), 0.9); return; }
     // tongue streamer

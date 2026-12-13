@@ -371,6 +371,15 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
     var sun = add(mesh(W3, new T.CircleGeometry(13, 48), 'sun', '#ffe27a', { tr: 1, op: 1 })); sun.position.set(34, TOP + 40, -160);
     var sgl = add(mesh(W3, new T.CircleGeometry(34, 48), 'sunglow', '#fff2c0', { tr: 1, op: 0.35, add: 1 })); sgl.position.set(34, TOP + 40, -161);
     // ground with ferns
+    // golden-hour sky dome riding with the camera: warm low on the horizon, blue overhead, a warm sun glow; cooler and bluer as you near the top
+    var dm = new T.ShaderMaterial({ depthWrite: false, depthTest: true, side: T.BackSide, uniforms: { uTop: { value: TOP } },
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * viewMatrix * vec4(cameraPosition + position * 60.0, 1.0); p.z = p.w * 0.99999; gl_Position = p; }',
+      fragmentShader: 'uniform float uTop; varying vec3 vD; void main(){ vec3 d = normalize(vD); float h = clamp(cameraPosition.y / uTop, 0.0, 1.2);' +
+        ' vec3 hor = mix(vec3(1.0, 0.80, 0.52), vec3(1.0, 0.90, 0.70), h); vec3 up = mix(vec3(0.42, 0.68, 0.88), vec3(0.29, 0.66, 0.93), h);' +
+        ' float k = smoothstep(-0.15, 0.75 - 0.35 * h, d.y); vec3 c = mix(hor, up, k);' +
+        ' vec3 sd = normalize(vec3(0.35, 0.55, -0.75)); float sg = max(dot(d, sd), 0.0); c += vec3(1.0, 0.75, 0.4) * pow(sg, 12.0) * 0.45 + vec3(1.0, 0.95, 0.8) * smoothstep(0.995, 0.997, sg) * 0.6;' +
+        ' gl_FragColor = vec4(c, 1.0); }' });
+    var dome = add(new T.Mesh(new T.SphereGeometry(1, 32, 16), dm)); dome.frustumCulled = false; dome.renderOrder = -100;
     var bank = add(inst(T, k.geo.bank, k.mat.bank, [{ x: 0, y: -0.5, z: -30, sx: 300, sy: 1, sz: 140 }]));
     var trunks = [], cards = [], ferns = [], vines = [], shafts = [], limbs = [], roots = [];
     // main trunk (the climb), behind the play plane
@@ -382,7 +391,7 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
         clump(T, r, cards, x + s * 1.5, yy, z - 1, 3.2, 2, 2.6, yy > 70 ? 12 : 6, 2.0, 3.0); } }
     // branch zone: mossy limbs reaching out from the trunk with leafy tips and hanging vines
     for (i = 0; i < 10; i++) { s = i % 2 ? 1 : -1; var ly = 34 + i * 3.6 + r() * 2, len = 10 + r() * 6, ang = s * (0.25 + r() * 0.2);
-      limbs.push({ x: s * (tw * 0.6 + len / 2 * Math.cos(ang)), y: ly + len / 2 * Math.sin(Math.abs(ang)), z: -3.5, sx: 1, sy: len, sz: 1, rz: -s * (Math.PI / 2 - Math.abs(ang)), col: new T.Color(PAL.log) });
+      limbs.push({ x: s * (tw * 0.6 + len / 2 * Math.cos(ang)), y: ly + len / 2 * Math.sin(Math.abs(ang)), z: -3.5, sx: 0.55, sy: len, sz: 0.55, rz: -s * (Math.PI / 2 - Math.abs(ang)), col: new T.Color(PAL.log) });
       var ex = s * (tw * 0.6 + len * Math.cos(ang)), ey = ly + len * Math.sin(Math.abs(ang));
       clump(T, r, cards, ex + s * 1.5, ey + 0.5, -4, 2, 1.2, 1.6, 8, 1.4, 2.2);
       vines.push({ x: ex * 0.8, y: ey, z: -3, sx: 1, sy: 5 + r() * 6, sz: 1, col: '#ffffff' }); }
