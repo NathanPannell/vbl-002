@@ -619,6 +619,16 @@
       var stp = Math.max(0, Math.sin(t * 1.4 + g.userData.k)); legs = { lFN: 0.55 * stp * stp, lFF: -0.06 * Math.sin(t * 1.7), lBN: -0.08 * Math.sin(t * 1.7 + 1), lBF: 0.08 * Math.sin(t * 1.7 + 1) };
       la = mood === 'lose' ? la : [Math.cos(t * 0.7) * 0.8 + 0.4, Math.sin(t * 0.9) * 0.5];
     }
+    var bk = typeof s.bonk === 'number' && isFinite(s.bonk) && s.bonk >= 0 && s.bonk < 1.2 && st !== 'dead' ? s.bonk : -1, bonked = bk >= 0;
+    if (bonked) { // knocked: back-tumble, then dizzy (spiral eyes, lolling tongue, flailing limbs) fading back to normal
+      var fade = 1 - Math.max(0, bk - 0.8) / 0.4;
+      if (bk < 0.3) { var e3 = bk / 0.3; rot = rot + 6.283 * (1 - (1 - e3) * (1 - e3)); }
+      else rot = rot + 0.35 * Math.sin(t * 9) * fade;
+      P('torso', { rot: [0.25 * Math.sin(t * 7) * fade, 0, rot], scl: [1.05, 0.95, 1.05], k: bk < 0.3 ? 900 : 260, z: 0.4 });
+      if (bk < 0.3) { var TI = U.byName.torso, TS = U.st[TI]; TS.r[2].v = rot; TS.r[2].w = 0; TS.tr = [0, 0, rot]; }
+      legs = { lFN: 1.4 * Math.sin(t * 22), lFF: -1.4 * Math.sin(t * 22 + 1), lBN: -1.2 * Math.sin(t * 20 + 2), lBF: 1.2 * Math.sin(t * 20 + 3) }; lk = 500;
+      jaw = -0.45 * fade; if (bk < 1.0) dz = true; curl = 0.5;
+    }
     var glance = 0;
     if (mood === 'home') { var gp = (t + g.userData.k * 2.1) % 4.4; glance = gp < 1.1 ? Math.sin(gp / 1.1 * Math.PI) : 0;
       if (glance > 0.2) { la = [1, 0.15]; } }
@@ -667,7 +677,7 @@
       B = [M.x + (A[0] - M.x) * ov, M.y + (A[1] - M.y) * ov, M.z + (A[2] - M.z) * ov]; var sa = Math.max(0, tAge - 0.08); wob = 0.3 * Math.exp(-sa * 6) + 0.015; splat = sh >= 1; S.lastA = A.slice();
       if (splat && !S.stuck) { S.stuck = true; kick(ch, 'torso', [0.66, 1.38, 1.38]); } }
     else if (S.lastA && tAge < 0.12 && st !== 'dead') { var r2 = 1 - tAge / 0.12; B = [M.x + (S.lastA[0] - M.x) * r2 * r2, M.y + (S.lastA[1] - M.y) * r2 * r2, M.z + (S.lastA[2] - M.z) * r2 * r2]; wob = 0; snapT = true; }
-    else if (st === 'dead') { B = [M.x + 0.15 + 0.08 * Math.sin(t * 6), M.y - 0.45, M.z + 0.05]; wob = 0.08; }
+    else if (st === 'dead' || (bonked && bk > 0.3)) { B = [M.x + 0.15 + 0.08 * Math.sin(t * 6), M.y - 0.45, M.z + 0.05]; wob = 0.08; }
     else if (mood === 'win') { B = [M.x - 0.35, M.y + 0.75 + 0.08 * Math.sin(t * 5), M.z + 0.4]; wob = 0.18; flap = true; }
     else if (st === 'idle') { var fl = (t + g.userData.k * 0.9) % (mood === 'home' ? 3.2 : 4.6); if (mood === 'home' && fl < 0.35) rot += 0.5 * Math.sin(fl / 0.35 * Math.PI); if (fl < 0.35) { var ee = Math.sin(fl / 0.35 * Math.PI); var fd = [Math.cos(rot), Math.sin(rot)]; B = [M.x + fd[0] * 0.45 * ee, M.y + fd[1] * 0.45 * ee - 0.03, M.z]; wob = 0.05; } }
     if (B) {

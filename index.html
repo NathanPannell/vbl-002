@@ -455,7 +455,7 @@ function press(who){
   if(state === 'over') return;                                // Rematch / Home buttons only
   const locals = players.filter(q => !q.remote);
   const p = locals.length === 1 ? locals[0] : locals[who] || locals[0];
-  if(p && p.alive){ sfx.press(p.id - 1); GAME.press(p); emit('press', p); }
+  if(p && p.alive){ GAME.press(p); emit('press', p); }
 }
 addEventListener('keydown', e => {
   if(e.repeat) return;
@@ -475,7 +475,7 @@ addEventListener('keydown', e => {
 const touches = new Map();
 const halfOf = y => players.filter(q => !q.remote).length > 1 && y < H/2 ? 1 : 0;
 const localDir = (who, dx, dy) => who === 1 ? [-dx, -dy] : [dx, dy];      // P2's up is the screen's down
-cv.addEventListener('pointerdown', e => { e.preventDefault(); if(state === 'play' && e.clientY < H*0.6) return; const who = halfOf(e.clientY);
+cv.addEventListener('pointerdown', e => { e.preventDefault(); const who = halfOf(e.clientY);
   touches.set(e.pointerId, { who, x: e.clientX, y: e.clientY, t: performance.now() }); press(who); });
 cv.addEventListener('pointermove', e => { const s = touches.get(e.pointerId); if(!s || state !== 'play' || !GAME.drag) return;
   const p = players.filter(q => !q.remote)[s.who]; if(p && p.alive) GAME.drag(p, ...localDir(s.who, e.clientX - s.x, e.clientY - s.y)); });
@@ -952,7 +952,7 @@ Object.assign(GAME, {
   goalNear(y){ const g = this.leaves.find(l => l.goal); return g && g.y - y < T.REACH + 22 ? g : null; },
   allOut(p){ return players.every(q => q === p || q.out); },
   buddy(p){ return players.find(q => q !== p); },
-  canTwist(p){ const b = this.buddy(p); return !!(b && !b.out && !p.out && !p.rideOn && !p.ph && b.y > p.y + 6 && !b.rideOn); },
+  canTwist(p){ const b = this.buddy(p); return !!(b && !b.out && !p.out && !p.ph && b.y > p.y + 6 && !(b.ph === 'haul' && b.att === p)); },
   busy(p){ return !!p.ph || p.out || p.stunT > 0 || this.over || state !== 'play'; },
   // tap = climb
   press(p){ if(p.cpu) p = this.me(); if(!p) return; this.climb(p); },
@@ -1007,12 +1007,14 @@ Object.assign(GAME, {
       p.stunT = Math.max(0, p.stunT - dt);
       if(p.cpu && !this.over) this.brain(p, dt);
       if(p.ph === 'yank' || p.ph === 'haul' || p.ph === 'drop'){
-        const l = p.att, tx = l.x, ty = p.ph === 'haul' ? l.y + 2 : l.y + 1.2, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1, v = p.ph === 'drop' ? 70 : T.ZIP + d*2;
+        const l = p.att, tx = l.x, ty = p.ph === 'haul' ? l.y + 2 : l.y + 1.2, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1, v = p.ph === 'drop' ? 70 : p.ph === 'haul' ? 150 : (T.ZIP + d*2)*(p.fling ? 1.35 : 1);
         p.vx = dx/d*v; p.vy = dy/d*v;
         if(d < v*dt + 0.6){
-          if(p.ph === 'haul'){ p.ph = ''; p.att = null; p.rideOn = l; p.x = l.x; p.y = l.y + 2; squash(p, 0.5); p.buf = false; if(this.next(p, p.y - 1.2)) this.climb(p); else floatText('PIGGYBACK!', ...this.scr(l.x, l.y + 8), '#ffe066', 0.7); }
+          if(p.ph === 'haul'){ const lad = this.allOut(p) ? this.leaves.filter(x => !x.goal).sort((a, b) => a.y - b.y) : this.lad[p.side];
+            const tg = lad.find(x => x.y > l.y + 2) || lad.find(x => x.y > p.y + 3) || this.leaves.find(x => x.goal);
+            p.att = tg; p.ph = 'yank'; p.fling = 1; p.buf = false; squash(p, 0.7); shake = Math.max(shake, 0.6); hitstop(0.04); asset('MUSIC', 'sfx', 'fling'); floatText('WHEE!', ...this.scr(l.x, l.y + 8), '#ffe066', 0.7); }
           else if(l.goal){ p.ph = ''; p.att = null; p.x = l.x; p.y = l.y; if(!this.over){ this.finish(true, 'sky'); } }
-          else { this.sit(p, l); squash(p, 0.6); if(p.buf && p.ph !== 'drop'){ p.buf = false; setTimeout(() => this.climb(p), 60); } p.buf = false; asset('MUSIC', 'sfx', 'grab');
+          else { p.fling = 0; this.sit(p, l); squash(p, 0.6); if(p.buf && p.ph !== 'drop'){ p.buf = false; setTimeout(() => this.climb(p), 60); } p.buf = false; asset('MUSIC', 'sfx', 'grab');
             if(l.trap && l.danger && p.ph !== 'drop'){ this.knock(p, 'trap'); } }
         } else { p.x += p.vx*dt; p.y += p.vy*dt; }
       } else if(p.ph === 'fall'){ p.vy -= T.G*dt; p.y += p.vy*dt; if(p.y <= 4){ p.y = 4; p.vy = 0; p.ph = ''; p.ground = true; p.on = null; } }
@@ -1026,7 +1028,7 @@ Object.assign(GAME, {
     if(modeDef().remote) NET.tick(dt);
     if(me) asset('MUSIC', 'intensity', Math.min(1, Math.max(me.maxY/T.FINISH, this.left < 15 ? 0.9 : 0)));
     this.popT = Math.max(0, (this.popT || 0) - dt);
-    if(this.twBtn) this.twBtn.classList.toggle('ready', !!(me && this.canTwist(me)));
+    if(this.twBtn){ const r = !!(me && this.canTwist(me)); this.twBtn.classList.toggle('ready', r); this.twBtn.style.visibility = r ? 'visible' : 'hidden'; }
   },
   brain(p, dt){                                               // CPU buddy: climbs its ladder, waits out hazards, twists past gaps, keeps pace with you
     if(this.busy(p)) return;
@@ -1051,8 +1053,11 @@ Object.assign(GAME, {
     if(this.popT > 0 && this.death){ const c = this.death.cause; text(c === 'flood' ? 'GLUG! The water got you' : c === 'trap' ? 'CHOMP! Wait for it to open' : c === 'bird' ? 'SQUAWK! Watch the birds' : '', CX, H*0.42, Math.max(20, U*5.2), '#fff', 900); }
   },
 });
+// in play, a tap or swipe anywhere that isn't a button climbs (overlays from ui.js can sit above the canvas)
+document.addEventListener('pointerdown', e => { if(state !== 'play' || e.target === cv || (e.target.closest && e.target.closest('button,a,input,#lobby'))) return; press(0); }, true);
+document.addEventListener('touchmove', e => { if(state === 'play') e.preventDefault(); }, { passive: false });
 // the big TONGUE TWIST button (styled by ui.css #twist)
-GAME.twBtn = (() => { const b = document.createElement('button'); b.id = 'twist'; b.type = 'button'; b.textContent = 'TONGUE TWIST'; b.hidden = true;
+GAME.twBtn = (() => { const b = document.createElement('button'); b.id = 'twist'; b.type = 'button'; b.textContent = 'TONGUE TWIST ↑ buddy'; b.hidden = true;
   b.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;padding:16px 28px;border:0;border-radius:22px;font:400 26px "Lilita One",system-ui;color:#fff;background:#ff6fae;box-shadow:0 6px 0 #b03a74;touch-action:manipulation';
   const go = e => { e.preventDefault(); e.stopPropagation(); GAME.twist(GAME.me()); };
   b.addEventListener('pointerdown', go); b.addEventListener('click', e => e.stopPropagation()); document.body.appendChild(b);

@@ -466,15 +466,22 @@
     for (var j = 0; j < NG; j++) K.bone('tg' + j, null, [0, 0, 0]);
     K.bone('tip', null, [0, 0, 0]);
     // body + belly + stripes
-    K.ell('torso', [0.42, 0.3, 0.17], { seg: [34, 24], skin: 1, deform: function (x, y, z, q) { return [q[0], q[1] + (y > 0 ? 0.06 * (1 - x * x) : 0.02 * (1 - x * x)), q[2] * (1 - 0.25 * Math.max(0, y))]; }, col: function (x, y, z) { return y < -0.13 ? mix(skin(x, y, z), belly, ss(-0.13, -0.2, y)) : skin(x, y, z); } });
+    // ONE continuous swept body: snout -> head -> neck -> deep flattened belly -> tail, split across bones at matching radii
+    var RK = [[0.8, 0.03], [0.7, 0.1], [0.52, 0.19], [0.36, 0.15], [0.26, 0.17], [0.05, 0.28], [-0.2, 0.22], [-0.36, 0.1], [-1.08, 0.012]];
+    var YK = [[0.8, -0.02], [0.52, 0.07], [0.34, 0.05], [0.05, 0.07], [-0.3, 0.0], [-0.36, -0.02], [-1.1, -0.02]];
+    var lerpK = function (K2, x) { if (x >= K2[0][0]) return K2[0][1]; for (var q = 1; q < K2.length; q++) if (x >= K2[q][0]) { var f = (x - K2[q][0]) / (K2[q - 1][0] - K2[q][0]); f = f * f * (3 - 2 * f); return K2[q][1] + (K2[q - 1][1] - K2[q][1]) * f; } return K2[K2.length - 1][1]; };
+    var sweep = function (bone, xa, xb, zs, cf, n) { var pts = []; n = n || 8; for (var q = 0; q <= n; q++) { var x = xa + (xb - xa) * q / n; pts.push([x, lerpK(YK, x), 0]); }
+      K.tube(bone, pts, function (u) { return lerpK(RK, xa + (xb - xa) * u); }, 0, { steps: n * 3, seg: [22], caps: false, scale: [1, 1, zs], skin: 1, col: cf }); };
+    var bodyCol = function (x, y, z) { var yb = lerpK(YK, x); return y < yb - 0.1 ? mix(skin(x, y, z), belly, ss(yb - 0.1, yb - 0.2, y)) : skin(x, y, z); };
+    sweep('torso', 0.27, -0.37, 0.62, bodyCol, 10);
     // dorsal crest
     for (var c = 0; c < 6; c++) { var cx = -0.3 + c * 0.11, cy = 0.3 * Math.sqrt(Math.max(0, 1 - (cx / 0.42) * (cx / 0.42))) + 0.06 * (1 - (cx / 0.42) * (cx / 0.42)) - 0.02;
       if (alt) K.cone('torso', 0.04, 0.13, { at: [cx, cy + 0.05, 0], rot: [0, 0, 0.35], seg: [8], col: lite });
       else K.sph('torso', 0.05, { at: [cx, cy + 0.01, 0], seg: [10, 8], col: lite }); }
     // head (snout tapers) + jaw + inner mouth + mouth line + blush
-    K.ell('skull', [0.27, 0.21, 0.155], { at: [0.46, 0.06, 0], seg: [36, 26], skin: 1, deform: function (x, y, z, q) { var f = 1 - 0.28 * Math.max(0, x); return [q[0], q[1] * f, q[2] * f]; }, col: skin });
+    sweep('skull', 0.79, 0.25, 0.78, bodyCol, 10); K.sph('skull', 0.03, { at: [0.79, -0.02, 0], scale: [1, 1, 0.78], seg: [10, 8], skin: 1, col: col });
     K.ell('skull', [0.15, 0.05, 0.11], { at: [0.5, -0.07, 0], seg: [14, 8], col: '#7a2238' });
-    K.ell('jaw', [0.2, 0.065, 0.135], { at: [0.5, -0.09, 0], seg: [16, 10], skin: 1, col: belly });
+    K.tube('jaw', [[0.72, -0.07, 0], [0.55, -0.1, 0], [0.36, -0.07, 0]], 0.03, 0.06, { steps: 10, seg: [12], scale: [1, 1, 1.9], skin: 1, col: belly });
     K.tube('skull', [[0.7, -0.035, 0.05], [0.6, -0.06, 0.12], [0.44, -0.04, 0.15], [0.36, -0.01, 0.14]], 0.011, 0.008, { steps: 10, seg: [6], col: INK });
     K.ell('skull', [0.05, 0.03, 0.02], { at: [0.58, 0, 0.135], col: '#ff8f9e' });
     K.sph('skull', 0.012, { at: [0.71, 0.04, 0.06], col: INK });
@@ -503,16 +510,16 @@
     // legs: Z-shaped (upper limb out sideways, elbow/knee, lower limb down), two-toed pincer feet gripping
     [['lFN', 0.2, 1, 1], ['lFF', 0.24, -1, 0], ['lBN', -0.22, 1, 1], ['lBF', -0.18, -1, 0]].forEach(function (l) {
       var cc = l[3] ? col : dark, sz = l[2], fwd = l[1] > 0 ? 1 : -1, hx = l[1];
-      var hip = [hx, -0.1, sz * 0.1], elb = [hx - fwd * 0.05, -0.17, sz * 0.27], ft = [hx + fwd * 0.03, -0.36, sz * 0.2];
+      var hip = [hx, -0.05, sz * 0.04], elb = [hx - fwd * 0.05, -0.17, sz * 0.27], ft = [hx + fwd * 0.03, -0.36, sz * 0.2];
       K.tube(l[0], [hip, [(hip[0] + elb[0]) / 2, (hip[1] + elb[1]) / 2 + 0.02, (hip[2] + elb[2]) / 2], elb], 0.065, 0.052, { steps: 6, seg: [10], skin: 1, col: cc });
       K.tube(l[0], [elb, [(elb[0] + ft[0]) / 2, (elb[1] + ft[1]) / 2, (elb[2] + ft[2]) / 2], ft], 0.05, 0.04, { steps: 6, seg: [10], skin: 1, col: cc });
-      K.sph(l[0], 0.058, { at: elb, seg: [10, 8], skin: 1, col: cc });
+
       K.ell(l[0], [0.07, 0.034, 0.042], { at: [ft[0] + 0.045, ft[1] - 0.02, ft[2]], rot: [0, 0, -0.5], seg: [10, 8], skin: 1, col: cc });
       K.ell(l[0], [0.07, 0.034, 0.042], { at: [ft[0] - 0.045, ft[1] - 0.02, ft[2]], rot: [0, 0, 0.5], seg: [10, 8], skin: 1, col: cc });
     });
     // tail
     for (var ti = 0; ti < NT; ti++) { var r0 = 0.095 - ti * 0.013, x0 = -0.34 - ti * 0.12;
-      K.tube('t' + ti, [[x0, -0.02, 0], [x0 - 0.07, -0.02, 0], [x0 - 0.15, -0.02, 0]], r0, Math.max(0.018, r0 - 0.013), { steps: 6, seg: [14], skin: 1, col: col });
+      sweep('t' + ti, -0.355 - ti * 0.12, -0.355 - ti * 0.12 - 0.125, 0.85, function () { return col; }, 4); if (ti === NT - 1) K.sph('t' + ti, 0.014, { at: [-1.075, -0.02, 0], seg: [8, 6], skin: 1, col: col });
       if (alt) K.torus('t' + ti, r0 * 0.98, 0.016, { at: [x0 - 0.075, -0.02, 0], rot: [0, Math.PI / 2, 0], seg: [14, 5], col: mix(col, INK, 0.35) });
       else K.sph('t' + ti, r0 * 0.42, { at: [x0 - 0.07, -0.02 + r0 * 0.45, r0 * 0.7], seg: [8, 6], col: dark }); }
     // speed streaks (hidden unless flung)
