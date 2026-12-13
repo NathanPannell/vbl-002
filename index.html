@@ -671,7 +671,7 @@ const GAME = {
   toScreen(x, y){ return [CX + x*U, H - (y - this.cam)*U]; },
   me(){ return players.find(q => !q.remote && !q.cpu); },
   colOf(k){ const c = window.CHAM && Array.isArray(CHAM.cols) ? CHAM.cols : null; return (c && c[k]) || THEME.players[k % 2] || '#58c03a'; },
-  pickKs(){ const k0 = window.UI && Number.isFinite(UI.col) ? UI.col : 0; return [k0, k0 === 1 ? 0 : 1]; },
+  pickKs(){ return [0, 1]; },                                  // colours match the ladders: you green (left), buddy purple (right)
   busy(p){ return (!!p.ph && p.ph !== 'rest') || p.out || p.stunT > 0 || p.slipT > 0 || this.over; },
   // ---- input: drag back (anywhere) to aim, the line points the opposite way and snaps to an anchor or fruit; let go to fire
   press(p){ if(p.cpu) p = this.me(); if(!p) return; p.aimOn = true; p.aim = this.pick(p, 0, 1); },
@@ -1048,7 +1048,7 @@ Object.assign(GAME, {
     if(this.el < 5) text('Tap to climb · TONGUE TWIST at a gap', CX, H*0.66, small, '#fff', 800);
     if(W3.ok && this.built) for(const q of players){ if(q.out) continue; const v = W3.toScreen(q.x*S3, q.y*S3 + 1.5, 0.5); if(!v || v[1] < topY + big || v[1] > H) continue;
       const lbl = q === me ? 'YOU' : q.cpu ? 'CPU BUDDY' : 'BUDDY', fs = Math.max(12, U*2.6); ctx.font = `900 ${fs}px Nunito, system-ui`; const tw = ctx.measureText(lbl).width + fs;
-      ctx.fillStyle = q.col; ctx.beginPath(); ctx.roundRect(v[0] - tw/2, v[1] - fs*1.6, tw, fs*1.35, fs*0.6); ctx.fill(); ctx.beginPath(); ctx.moveTo(v[0] - fs*0.3, v[1] - fs*0.27); ctx.lineTo(v[0] + fs*0.3, v[1] - fs*0.27); ctx.lineTo(v[0], v[1] + fs*0.15); ctx.fill();
+      v[0] = Math.max(tw/2 + 6, Math.min(W - tw/2 - 6, v[0])); ctx.fillStyle = q.col; ctx.beginPath(); ctx.roundRect(v[0] - tw/2, v[1] - fs*1.6, tw, fs*1.35, fs*0.6); ctx.fill(); ctx.beginPath(); ctx.moveTo(v[0] - fs*0.3, v[1] - fs*0.27); ctx.lineTo(v[0] + fs*0.3, v[1] - fs*0.27); ctx.lineTo(v[0], v[1] + fs*0.15); ctx.fill();
       text(lbl, v[0], v[1] - fs*0.92, fs, '#fff', 900); }
     if(me.out) text('Cheer on your buddy!', CX, H*0.5, small*1.2, '#fff', 800);
     if(this.popT > 0 && this.death){ const c = this.death.cause; text(c === 'flood' ? 'GLUG! The water got you' : c === 'trap' ? 'CHOMP! Wait for it to open' : c === 'bird' ? 'SQUAWK! Watch the birds' : '', CX, H*0.42, Math.max(20, U*5.2), '#fff', 900); }
@@ -1138,7 +1138,10 @@ Object.assign(GAME, {
   brain(p, dt){
     if(this.busy(p)) return;
     const me = this.me(), lead = me && !me.out ? p.y - me.y : 0;
-    p.waitT = (p.waitT || 0) + dt; if(p.waitT < (p.pause || 0.8) + (lead > 40 ? 1.2 : lead < -40 ? 0 : 0.4)) return; p.pause = 0.6 + rng()*0.6 + (rng() < 0.12 ? 1.2 : 0);
+    p.waitT = (p.waitT || 0) + dt;
+    if(!this.next(p, p.y - (p.ph === 'air' ? 8 : 1.2))){                                   // stuck at a gap: TONGUE TWIST as soon as the buddy is above
+      if(p.waitT > 0.6 && this.canTwist(p) && t - (p.lastTw || -9) > 1.2){ p.waitT = 0; p.lastTw = t; this.twist(p); } return; }
+    if(p.waitT < (p.pause || 0.8) + (lead > 40 ? 1.2 : lead < -40 ? 0 : 0.4)) return; p.pause = 0.6 + rng()*0.6 + (rng() < 0.12 ? 1.2 : 0);
     const l = this.next(p, p.y - (p.ph === 'air' ? 8 : 1.2));
     if(l){ if(l.trap && (l.danger || ((t + l.ph) % (T.TRAP_ON + T.TRAP_OFF)) > T.TRAP_ON + T.TRAP_OFF - 0.4)) return;
       if(this.birds.some(b => b.y > p.y && b.y < l.y + 2 && Math.abs(Math.sin(t*b.sp + b.ph)*b.amp - p.x) < 16)) return;
