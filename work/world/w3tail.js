@@ -68,7 +68,7 @@
     add(inst(T, k.geo.knot, k.mat.trunk, knots));
     add(inked(T, add(inst(T, k.geo.limb, k.mat.log, stubs)), k.mat.ink));
     add(inked(T, add(inst(T, k.geo.trunk, k.mat.trunk, trunks)), k.mat.ink));
-    add(inst(T, k.geo.roots, k.mat.trunk, roots));
+    add(inst(T, k.geo.trunk, k.mat.mainTrunk || k.mat.trunk, [{ x: 0, y: -0.6, z: -tw - 2.5, sx: tw / 0.42 * 0.9, sy: 9, sz: tw / 0.42 * 0.9, col: new T.Color(PAL.trunk).multiplyScalar(0.74) }]));
     add(inked(T, add(inst(T, k.geo.limb, k.mat.log, limbs)), k.mat.ink));
     add(inst(T, k.geo.card, k.mat.card, cards));
     add(inst(T, k.geo.fern, k.mat.fern, ferns));

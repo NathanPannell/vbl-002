@@ -59,11 +59,12 @@ window.UI = (() => {
     const s = screenState();
     if (s !== lastS) { lastS = s; sT0 = t; syncCols(); }
     if (document.body.dataset.uis !== s) document.body.dataset.uis = s;
-    gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H);
+    gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H); R3.used = false;
     const home = s === 'title';
     if (colsEl) colsEl.hidden = !home; if (howEl) howEl.hidden = !home;
     if (home) { syncColsLazy(t); homeScene(gb, t); }
     else if (s === 'over') overScene(gb, t, t - sT0);
+    if (!R3.used && R3.on) show3d(false);
     // death cards
     let d = null; try { d = G().death || null; } catch (e) {}
     if (d && d !== deathRef) { deathRef = d; if (s === 'play') deathT0 = t; }
@@ -366,12 +367,12 @@ window.UI = (() => {
   }
   function sceneBird(g, x, y, ww, wh, s, k, age, t) {
     // a round orange bird flapping, the chameleon dangling from its beak by the tail
-    const fy = Math.sin(t * 8) * 5, bx = x - s * 0.1 + Math.sin(t * 2) * 6, byy = y - wh * 0.28 + fy;
+    const fy = Math.sin(t * 8) * 5, bx = x - s * 0.1 + Math.sin(t * 2) * 6, byy = y - wh * 0.24 + fy;
     // clouds
     for (let i = 0; i < 3; i++) { const cxx = -ww / 2 + ((i * 0.37 + t * 0.05) % 1) * ww * 1.2, cyy = y - wh * 0.4 + i * 30; flat(g, cxx, cyy, 30, 12, 'rgba(255,255,255,.55)'); flat(g, cxx + 18, cyy - 6, 20, 10, 'rgba(255,255,255,.55)'); }
     // dangling chameleon (upside down, swinging from the beak point)
     const beakX = bx + s * 0.62, beakY = byy + s * 0.08, sw = Math.sin(t * 3.4) * 0.25;
-    if (hasPortrait()) { g.save(); g.translate(beakX, beakY); g.rotate(sw * 0.6); cham(g, 0, s * 0.62, s * 1.1, k, { dir: 1, mood: 'bird', t }); g.restore(); }
+    if (hasPortrait()) { g.save(); g.translate(beakX, beakY); g.rotate(sw * 0.6); g.translate(-s * 0.05, s * 0.58); g.scale(1, -1); cham(g, 0, 0, s * 1.05, k, { dir: 1, mood: 'bird', t }); g.restore(); }
     else { g.save(); g.translate(beakX, beakY); g.rotate(sw);
     g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(10, s * 0.25, 0, s * 0.42); g.lineCap = 'round'; g.strokeStyle = OL; g.lineWidth = 13; g.stroke(); g.strokeStyle = pal(colOf(k))[1]; g.lineWidth = 7; g.stroke();
     g.translate(0, s * 0.82); g.rotate(Math.PI / 2); cham(g, 0, 0, s * 0.95, k, { dir: -1, mood: 'bird', t, rot: 0 });
@@ -396,13 +397,53 @@ window.UI = (() => {
     if (age < 0.7) label(g, 'yoink!', x + ww * 0.28, y - wh * 0.38, 18, '#fff3b0');
   }
 
+
+  // ---------- 3D layer: own THREE renderer on #ui3d (between #uiBg and the screens), CHAM.build chameleon. 2D art stays as fallback. ----------
+  const R3 = { c: null, r: null, scene: null, cam: null, g: null, k: -1, failed: false, on: false, mode: '' };
+  function w3() { try { const C = window.CLAY, W = C && C.W3; return W && W.ok && W.THREE ? W : null; } catch (e) { return null; } }
+  function can3d() { return !R3.failed && !!w3() && !!(window.CHAM && typeof CHAM.build === 'function' && typeof CHAM.pose === 'function'); }
+  function init3d() {
+    if (R3.r) return true; const W = w3(); if (!W) return false;
+    try { const T = W.THREE;
+      R3.c = document.createElement('canvas'); R3.c.id = 'ui3d'; R3.c.setAttribute('aria-hidden', 'true');
+      R3.c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none';
+      bg.after(R3.c);
+      R3.r = new T.WebGLRenderer({ canvas: R3.c, alpha: true, antialias: true, powerPreference: 'low-power' });
+      R3.r.setClearColor(0x000000, 0); R3.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      R3.scene = new T.Scene();
+      try { if (W.scene && W.scene.environment) R3.scene.environment = W.scene.environment; } catch (e) {}
+      R3.scene.add(new T.HemisphereLight(0xcfe8ff, 0x8a6a3a, 1.6));
+      const sun = new T.DirectionalLight(0xfff0c8, 2.6); sun.position.set(4, 3, 5); R3.scene.add(sun);
+      const rim = new T.DirectionalLight(0xffc070, 1.4); rim.position.set(-3, 2, -4); R3.scene.add(rim);
+      R3.cam = new T.PerspectiveCamera(32, 1, 0.1, 100); R3.cam.position.set(0, 0, 9); R3.cam.lookAt(0, 0, 0);
+      return true;
+    } catch (e) { R3.failed = true; return false; }
+  }
+  function show3d(on) { R3.on = on; if (R3.c) R3.c.style.display = on ? 'block' : 'none'; }
+  // draw the chameleon at screen (sx, sy) with on-screen body length px; returns true when 3D drew it
+  function cham3d(k, sx, sy, px, t, o) {
+    if (!can3d() || !init3d()) return false;
+    try { const W = w3(), T = W.THREE;
+      if (!R3.g || R3.k !== k) { if (R3.g) R3.scene.remove(R3.g); R3.g = CHAM.build(W, window.CLAY, k); R3.k = k; if (!R3.g) { R3.failed = true; return false; } R3.scene.add(R3.g); }
+      const cw = innerWidth, ch = innerHeight; if (R3.w !== cw || R3.h !== ch) { R3.w = cw; R3.h = ch; R3.r.setSize(cw, ch, false); R3.cam.aspect = cw / ch; R3.cam.updateProjectionMatrix(); }
+      // screen px -> world units at z = 0
+      const vh = 2 * Math.tan(R3.cam.fov * Math.PI / 360) * R3.cam.position.z, upp = vh / ch;
+      R3.g.position.set((sx - cw / 2) * upp, -(sy - ch / 2) * upp, 0);
+      const sc = px * upp / 3.0; R3.g.scale.setScalar(sc);
+      R3.g.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0);
+      CHAM.pose(R3.g, { t, state: o.state || 'fly', mood: o.mood || 'win', speed: o.speed == null ? 1 : o.speed, dir: 1, ang: 0 });
+      R3.r.render(R3.scene, R3.cam); show3d(true); return true;
+    } catch (e) { R3.failed = true; show3d(false); return false; }
+  }
+
   // ---------- WIN / LOSE ----------
   const WHY_W = { sky: 'You burst into the sky!', flower: 'First to the top!', higher: 'You climbed highest!', out: 'Last chameleon hanging!' };
   const WHY_L = { sky: 'They reached the sky first', flower: 'They got there first', higher: 'They climbed higher', out: 'Out of lives' };
   function result() { let r = null; try { r = G().result || null; } catch (e) {} return r; }
+  let split3d = false;
   function overScene(g, t, age) {
     const r = result(), L = locals();
-    const two = L.length >= 2;
+    const two = L.length >= 2; split3d = two;
     if (!two) { half(g, 0, 0, W, H, !!(r && r.win), r, t, age, L[0], 0); return; }
     // same phone: P1 bottom half, P2 top half rotated 180
     const p1win = playerWins(L, 0, r), p2win = playerWins(L, 1, r);
@@ -472,6 +513,8 @@ window.UI = (() => {
     for (let i = 0; i < 6; i++) { const ly = h * (0.4 + i * 0.06), lx = ((t * 600 + i * 173) % (w * 1.6)) - w * 0.3; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx - 80 * u, ly + 30 * u); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.stroke(); }
     // soaring chameleon: arcs up across the sky, body tilted, tongue flapping behind
     const s = Math.min(w * 0.42, h * 0.24), pop = backOut((age - 0.1) / 0.5), fx = w * 0.42 + Math.sin(t * 0.9) * w * 0.06, fy = h * 0.56 + Math.sin(t * 1.8) * 10 * u - (1 - Math.min(1, age / 0.6)) * h * 0.4;
+    if (!split3d && cham3d(k, fx, fy, s * Math.max(0.01, pop) * 1.25, t, { mood: 'win', rz: 0.25 + Math.sin(t * 1.8) * 0.06 })) { R3.used = true;
+      for (let i = 0; i < 4; i++) sparkle(g, fx + Math.cos(t * 3 + i * 1.6) * s * 0.8, fy + Math.sin(t * 3 + i * 1.6) * s * 0.55, 8 + 4 * Math.sin(t * 6 + i), 0.9); return; }
     // tongue streamer
     g.beginPath(); g.moveTo(fx + s * 0.4, fy - s * 0.02);
     for (let i = 1; i <= 12; i++) { const q = i / 12; g.lineTo(fx + s * 0.4 - q * s * 1.3, fy + q * s * 0.5 + Math.sin(t * 10 - q * 7) * s * 0.1 * q); }

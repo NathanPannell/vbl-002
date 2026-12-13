@@ -53,7 +53,7 @@ window.UI = (() => {
   function frame(now) {
     requestAnimationFrame(frame);
     const t = now / 1000;
-    try { draw(t); } catch (e) { if (!frame.warned) { frame.warned = 1; console.warn('UI draw', e); } }
+    try { draw(t); } catch (e) { if (!frame.warned) { frame.warned = 1; window.__uiErr = String(e && e.stack); console.warn('UI draw', e); } }
   }
   function draw(t) {
     const s = screenState();
@@ -105,6 +105,7 @@ window.UI = (() => {
 
   // ---------- chameleon (fallback art; CHAM.portrait wins when it exists) ----------
   // Origin = body centre, facing right, s = body length in px. mood: home | win | lose | fall | trap | bird
+  const hasPortrait = () => !!(window.CHAM && typeof CHAM.portrait === 'function');
   function cham(g, x, y, s, k, o) {
     o = o || {};
     if (window.CHAM && typeof CHAM.portrait === 'function') {
@@ -333,7 +334,7 @@ window.UI = (() => {
     g.fillStyle = '#7a4a26'; g.fillRect(-ww / 2, gy, ww, wh); g.fillStyle = '#a6c94e'; g.fillRect(-ww / 2, gy - 6, ww, 10);
     for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, r = s * (0.75 + 0.1 * Math.sin(i * 3)); g.beginPath(); g.ellipse(x + Math.cos(a) * r, gy - 2 + Math.sin(a) * r * 0.16, 6 + (i % 3) * 3, 3 + (i % 2) * 2, 0, 0, 7); g.fillStyle = 'rgba(255,240,200,.7)'; g.fill(); }
     const sq = Math.min(1, age / 0.12), bounce = Math.sin(Math.min(1, age / 0.5) * Math.PI) * 0.12 * (1 - Math.min(1, age / 0.5));
-    g.save(); g.translate(x, gy - 6); g.scale(1.35 + bounce, 0.32 - bounce * 0.5 + (1 - sq) * 0.6); cham(g, 0, -s * 0.12, s, k, { dir: 1, mood: 'fall', t }); g.restore();
+    g.save(); g.translate(x, gy - 6); if (hasPortrait()) { g.scale(1 + bounce, 1 - bounce + (1 - sq) * 0.3); cham(g, 0, -s * 0.2, s * 1.25, k, { dir: 1, mood: 'fall', t }); } else { g.scale(1.35 + bounce, 0.32 - bounce * 0.5 + (1 - sq) * 0.6); cham(g, 0, -s * 0.12, s, k, { dir: 1, mood: 'fall', t }); } g.restore();
     for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; sparkle(g, x + s * 0.3 + Math.cos(a) * s * 0.3, gy - s * 0.45 + Math.sin(a) * s * 0.08, 9, 1, '#fff36b'); }
   }
   function sceneTrap(g, x, y, ww, wh, s, k, age, t) {
@@ -345,8 +346,8 @@ window.UI = (() => {
     // tail out of the right corner of the mouth
     const P = pal(colOf(k)), wig = Math.sin(t * 9) * 0.35;
     g.save(); g.translate(x + sz * 0.5, y - sz * 0.02); g.rotate(-0.2 + wig);
-    const tl = () => { g.beginPath(); g.moveTo(-10, 0); g.lineTo(sz * 0.22, 0); for (let i = 0; i <= 22; i++) { const q = i / 22, a = -Math.PI / 2 + q * Math.PI * 1.9, r = sz * 0.17 * (1 - q * 0.7); g.lineTo(sz * 0.22 + Math.cos(a) * r, -sz * 0.17 + r * 0 + Math.sin(a) * r + sz * 0.17 * (1 - q * 0.7) - sz * 0.17 * (1 - q * 0.7) + (sz * 0.17 - sz * 0.17)); } };
-    tl(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = OL; g.lineWidth = 15; g.stroke(); tl(); g.strokeStyle = P[1]; g.lineWidth = 8; g.stroke();
+    const L = sz * 0.3, R = sz * 0.16, tl = () => { g.beginPath(); g.moveTo(-12, 0); g.lineTo(L, 0); for (let i = 1; i <= 30; i++) { const q = i / 30, an = q * Math.PI * 2.3, r = R * (1 - q * 0.72); g.lineTo(L + Math.sin(an) * r, -R + Math.cos(an) * r + (R - r) * 0); } };
+    tl(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = OL; g.lineWidth = sz * 0.11 + 6; g.stroke(); tl(); g.strokeStyle = P[1]; g.lineWidth = sz * 0.11; g.stroke(); tl(); g.strokeStyle = P[0]; g.globalAlpha = 0.5; g.lineWidth = sz * 0.03; g.stroke(); g.globalAlpha = 1;
     g.restore();
     // jaws (two halves, shut, lumpy because full)
     g.save(); g.translate(x, y - sz * 0.05);
@@ -365,15 +366,16 @@ window.UI = (() => {
   }
   function sceneBird(g, x, y, ww, wh, s, k, age, t) {
     // a round orange bird flapping, the chameleon dangling from its beak by the tail
-    const fy = Math.sin(t * 8) * 5, bx = x - s * 0.1 + Math.sin(t * 2) * 6, byy = y - wh * 0.28 + fy;
+    const fy = Math.sin(t * 8) * 5, bx = x - s * 0.1 + Math.sin(t * 2) * 6, byy = y - wh * 0.24 + fy;
     // clouds
     for (let i = 0; i < 3; i++) { const cxx = -ww / 2 + ((i * 0.37 + t * 0.05) % 1) * ww * 1.2, cyy = y - wh * 0.4 + i * 30; flat(g, cxx, cyy, 30, 12, 'rgba(255,255,255,.55)'); flat(g, cxx + 18, cyy - 6, 20, 10, 'rgba(255,255,255,.55)'); }
     // dangling chameleon (upside down, swinging from the beak point)
     const beakX = bx + s * 0.62, beakY = byy + s * 0.08, sw = Math.sin(t * 3.4) * 0.25;
-    g.save(); g.translate(beakX, beakY); g.rotate(sw);
+    if (hasPortrait()) { g.save(); g.translate(beakX, beakY); g.rotate(sw * 0.6); g.translate(-s * 0.05, s * 0.58); g.scale(1, -1); cham(g, 0, 0, s * 1.05, k, { dir: 1, mood: 'bird', t }); g.restore(); }
+    else { g.save(); g.translate(beakX, beakY); g.rotate(sw);
     g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(10, s * 0.25, 0, s * 0.42); g.lineCap = 'round'; g.strokeStyle = OL; g.lineWidth = 13; g.stroke(); g.strokeStyle = pal(colOf(k))[1]; g.lineWidth = 7; g.stroke();
     g.translate(0, s * 0.82); g.rotate(Math.PI / 2); cham(g, 0, 0, s * 0.95, k, { dir: -1, mood: 'bird', t, rot: 0 });
-    g.restore();
+    g.restore(); }
     // bird
     g.save(); g.translate(bx, byy);
     const flap = Math.sin(t * 16);
