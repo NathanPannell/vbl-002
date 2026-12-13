@@ -946,7 +946,7 @@ const NET = {
   close(){ clearInterval(this.loopT); this.loopT = null; if(this.el){ this.el.hidden = true; this.el.style.display = 'none'; } inputLock = false; },
   st(s){ const e = document.getElementById('lobbySt'); if(e) e.textContent = s; },
   async lobbyTick(){
-    if(this.startAt){ const ms = this.startAt - this.now(); if(ms <= 0){ this.close(); start('friend', this.seed); } else this.st('Starting in ' + Math.ceil(ms/1000) + '…'); return; }
+    if(this.startAt){ const ms = this.startAt - this.now(); if(ms <= 0){ this.close(); this.lastOk = performance.now(); start('friend', this.seed); } else this.st('Starting in ' + Math.ceil(ms/1000) + '…'); return; }
     try {
       const k = window.UI && Number.isFinite(UI.col) ? UI.col : 0;
       const j = await this.call('join', { name: 'P', k }); const ps = j.players || [], other = ps.find(p => p.id !== this.id);
@@ -955,8 +955,11 @@ const NET = {
       const sa = Math.max(...ps.map(p => +p.start_at || 0));
       if(sa > this.now() - 1500){ this.startAt = sa; let h = 7; for(const c of this.room + sa) h = (h*31 + c.charCodeAt(0)) | 0; this.seed = h; return; }
       if(ps.length >= 2 && ps.every(p => p.st === 'wait') && this.id === ps.map(p => p.id).sort()[0]) await this.call('go', { start: this.now() + 3000 });
-    } catch(e){ this.st('Connecting…'); }
+    } catch(e){ this.fails = (this.fails || 0) + 1; this.st('Connecting…');
+      if(this.fails >= 6){ this.fails = 0; this.close(); this.fallback('Online is busy right now, so you\'re playing with a CPU partner'); } }
   },
+  fallback(msg){ const r = players.find(q => q.remote); if(r){ r.remote = false; r.cpu = true; } if(state !== 'play') start('cpu'); this.toast(msg); },
+  toast(msg){ const d = document.createElement('div'); d.textContent = msg; d.style.cssText = 'position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:40;background:rgba(20,40,20,.92);color:#fff;font:800 16px Nunito,system-ui;padding:12px 16px;border-radius:14px;text-align:center;max-width:86vw'; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); },
   // during a race: post my state, take theirs
   tick(dt){
     const me = GAME.me(), r = players.find(q => q.remote); if(!me || !r) return;
@@ -964,11 +967,12 @@ const NET = {
       r.x += (tx - r.x)*k; r.y += (ty - r.y)*k; r.vx = r.net.vx; r.vy = r.net.vy; r.att = r.net.s > 0 ? GAME.leaves[r.net.s - 1] || null : null; r.ph = r.att ? 'load' : ''; r.dir = Math.sign(r.vx) || r.dir; r.fruit = r.score = r.net.score; r.maxY = Math.max(r.maxY, r.y); }
   },
   post(){
+    if(modeDef().remote && state === 'play' && !GAME.over && this.lastOk && performance.now() - this.lastOk > 5000){ this.lastOk = 0; this.fallback('Lost your friend, so a CPU partner takes over'); return; }
     if(!modeDef().remote || state === 'title' || this.busy) return; const me = GAME.me(), r = players.find(q => q.remote); if(!me || !r) return;
     const st = GAME.over ? (GAME.over.why === 'sky' && GAME.over.win ? 'win' : 'done') : me.out ? 'out' : 'play';
     this.busy = true;
     this.call('pos', { st, x: me.x, y: me.y, vx: me.vx, vy: me.vy, s: me.att ? GAME.leaves.indexOf(me.att) + 1 : 0, score: me.fruit, lives: me.deadT > 0 ? 0 : 1, bugs: GAME.bugs.filter(g => g.eaten && g.by === me).map(g => g.id) })
-      .then(j => { const o = (j.players || []).find(p => p.id !== this.id); if(!o) return;
+      .then(j => { this.lastOk = performance.now(); const o = (j.players || []).find(p => p.id !== this.id); if(!o) return;
         r.net = { x: +o.x, y: +o.y, vx: +o.vx, vy: +o.vy, s: +o.s, score: +o.score, at: performance.now() }; r.k = o.k;
         for(const id of (o.bugs || [])){ const g = GAME.bugs[id]; if(g && !g.eaten){ g.eaten = true; g.by = r; } }
         if(o.st === 'win' && !GAME.over) GAME.finish(true, 'sky');
