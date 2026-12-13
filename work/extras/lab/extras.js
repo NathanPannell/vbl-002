@@ -136,9 +136,9 @@
         var petal = new T.SphereGeometry(0.5, 12, 8);
         for (i = 0; i < 14; i++) { var a = i / 14 * Math.PI * 2;
           parts.push({ geo: petal, m: M4(W3, Math.cos(a) * 1.55, Math.sin(a) * 1.55, -0.1, 0, 0, a, 1.9, 0.62, 0.22),
-            col: function (x, y) { return mixc(W3, '#ff7a00', '#ffc400', ss(0.9, 2.6, Math.hypot(x, y))); } }); }
+            col: function (x, y) { return mixc(W3, '#d84a00', '#ffa000', ss(0.9, 2.6, Math.hypot(x, y))); } }); }
         for (i = 0; i < 14; i++) { var a2 = (i + 0.5) / 14 * Math.PI * 2;
-          parts.push({ geo: petal, m: M4(W3, Math.cos(a2) * 1.35, Math.sin(a2) * 1.35, -0.25, 0, 0, a2, 1.6, 0.55, 0.2), col: '#f05a00' }); }
+          parts.push({ geo: petal, m: M4(W3, Math.cos(a2) * 1.35, Math.sin(a2) * 1.35, -0.25, 0, 0, a2, 1.6, 0.55, 0.2), col: '#b83400' }); }
         parts.push({ geo: new T.SphereGeometry(1.0, 24, 14), m: M4(W3, 0, 0, 0.05, 0, 0, 0, 1, 1, 0.38),
           col: function (x, y, z) { var r = Math.hypot(x, y), sd = Math.sin(x * 22) * Math.sin(y * 22) > 0.3; return r > 0.85 ? '#7a2e0a' : sd && r > 0.35 ? '#9a4a10' : mixc(W3, '#fff07a', '#ff9a1a', ss(0.0, 0.75, r)); } });
         parts.push({ geo: CG(W3, 0.18, 0.24, 3.0), m: M4(W3, 0, -2.2, -0.4), col: '#4f9a2a' });

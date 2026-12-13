@@ -40,7 +40,7 @@ window.UI = (() => {
         try { window.dispatchEvent(new CustomEvent('ui:col', { detail: { k: i } })); } catch (e) {} });
       colsEl.appendChild(b); }
     stopEv(colsEl);
-    howEl = document.createElement('div'); howEl.id = 'uiHow'; howEl.hidden = true; howEl.textContent = 'Hold to tongue, let go to fling';
+    howEl = document.createElement('div'); howEl.id = 'uiHow'; howEl.hidden = true; howEl.textContent = 'Drag back to aim, let go to fling';
     document.body.append(colsEl, howEl); syncCols();
   }
   function syncCols() { if (!colsEl) return; [...colsEl.children].forEach((b, i) => { b.style.setProperty('--c', colOf(i)); b.dataset.on = i === pick ? '1' : ''; b.setAttribute('aria-checked', i === pick ? 'true' : 'false'); }); }

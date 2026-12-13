@@ -566,10 +566,10 @@
     if (mood === 'win') st = 'fly'; if (mood === 'lose' || mood === 'home') st = 'idle';
     var sp = typeof s.speed === 'number' ? Math.max(0, Math.min(1, s.speed)) : st === 'fly' ? 0.7 : 0;
     var dt = t - S.lt; if (!(dt > 0 && dt < 0.1)) dt = 1 / 60; S.lt = t;
-    g.rotation.y = dir < 0 ? Math.PI : 0;
+    g.rotation.y = 0; g.scale.x = dir * Math.abs(g.scale.x || 1); // mirror (not turn) so the big near eye and grin always face the camera
     var tv = s.tongue && isFinite(s.tongue.x) && isFinite(s.tongue.y) ? s.tongue : null;
     if (st === 'dead') tv = null;
-    var A = tv ? [dir * tv.x / SZ, tv.y / SZ, dir * (tv.z || 0) / SZ] : null;
+    var A = tv ? [dir * tv.x / SZ, tv.y / SZ, (tv.z || 0) / SZ] : null;
     if (A) { var al = Math.hypot(A[0], A[1]); if (al > 0.6) { A[0] -= A[0] / al * 0.18; A[1] -= A[1] / al * 0.18; } A[2] += 0.12; } // tip sits on the surface (leaf or buddy), a little toward the camera
     if (!!A !== S.tOn) { S.tOn = !!A; S.tSince = t; S.stuck = false; }
     var load = typeof s.load === 'number' && isFinite(s.load) ? Math.max(0, Math.min(1, s.load)) : 0;
