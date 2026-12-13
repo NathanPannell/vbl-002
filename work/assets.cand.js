@@ -4,10 +4,10 @@
 // Publish a new version of any file with: ../vibers-league/bin/publish.sh work/<x>/<file> <file> "note" [--ship]
 (function () {
   var files = [
-    "world.js", "cham.js"
+    "world.js", "cham.js", "music.js", "ui.js"
   ];
   var css = [
-    
+    "ui.css"
   ];
   for (var i = 0; i < css.length; i++) document.write('<link rel="stylesheet" href="' + css[i] + '">');
   for (var j = 0; j < files.length; j++) document.write('<script src="' + files[j] + '"><\/script>');

@@ -643,7 +643,7 @@ const GAME = {
     cpu: !!(modeDef().cpu || []).includes(i), holdT: 0, waitT: 0, bonkT: 0, lives: T.LIVES, chain: 0, relT: 9, deadT: 0, cause: '', hist: [], histT: 0, maxY: 4, dir: i ? -1 : 1, tongueT: 0, k: i }; },
   init(){
     if(this.objs3) for(const m of this.objs3) W3.remove(m); this.objs3 = [];
-    this.left = ROUND; this.cam = 0; this.over = null; this.leaves = []; this.birds = []; this.bugs = []; this.popT = 0;
+    this.left = ROUND; this.cam = 0; this.over = null; window.__game.result = null; window.__game.death = null; this.leaves = []; this.birds = []; this.bugs = []; this.popT = 0;
     let y = 16, px = 0;
     while(y < T.FINISH - 8){
       const n = rng() < 0.4 ? 2 : 1;
@@ -764,7 +764,7 @@ const GAME = {
     else {
       const tr = W3.mesh(this.geo.cyl, this.mat.trunk, 0, 0, -3.5); tr.scale.set(1.7, 80, 1.7);
       W3.mesh(new T3.PlaneGeometry(120, 120).rotateX(-Math.PI/2), this.mat.ground, 0, 0, 0);
-      for(let i = 0; i < 14; i++) { const b = W3.mesh(this.geo.ball, this.mat.canopy, (i % 2 ? 1 : -1)*(3 + (i*37 % 7)), 72 + i*2.4, -5 - (i % 3)); b.scale.setScalar(4 + (i % 3)); }
+      for(let i = 0; i < 14; i++) { const b = W3.mesh(this.geo.ball, this.mat.canopy, (i % 2 ? 1 : -1)*(4 + (i*37 % 7)), 72 + i*2.4, -12 - (i % 3)*2); b.scale.setScalar(3 + (i % 3)); }
     }
     this.ch = [0, 1].map(k => { const g = asset('CHAM', 'build', W3, window.CLAY, k); if(g){ g.userData.asset = 1; return W3.add(g); }
       const gr = new T3.Group(), b = new T3.Mesh(this.geo.ball, this.mat.cham[k]); b.scale.set(0.75, 0.45, 0.45); gr.add(b);
