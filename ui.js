@@ -53,6 +53,7 @@ window.UI = (() => {
   function frame(now) {
     requestAnimationFrame(frame);
     const t = now / 1000;
+    R3.used = false; C3N = 0;
     try { howtoFrame(t); } catch (e) {}
     try { draw(t); } catch (e) { if (!frame.warned) { frame.warned = 1; window.__uiErr = String(e && e.stack); console.warn('UI draw', e); } }
   }
@@ -60,10 +61,10 @@ window.UI = (() => {
     const s = screenState();
     if (s !== lastS) { lastS = s; sT0 = t; syncCols(); }
     if (document.body.dataset.uis !== s) document.body.dataset.uis = s;
-    gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H); R3.used = false;
+    gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H);
     const home = s === 'title';
     if (colsEl) colsEl.hidden = !home; if (howEl) howEl.hidden = !home;
-    if (home) { syncColsLazy(t); placeHome(); homeScene(gb, t); }
+    if (home && !HT.open) { syncColsLazy(t); placeHome(); homeScene(gb, t); }
     else if (s === 'over') overScene(gb, t, t - sT0);
     render3d();
     // death cards
@@ -116,15 +117,21 @@ window.UI = (() => {
     g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(e.c, -e.cw / 2, -e.chh / 2, e.cw, e.chh); g.restore(); return size; }
   function fitTitle0(g, str, x, y, size, maxW, fill, rot) { g.font = `400 ${size}px ${FONT}`; const w = g.measureText(str).width; if (w > maxW) size *= maxW / w; title(g, str, x, y, size, fill, rot); return size; }
   function label(g, str, x, y, size, col = '#fff', maxW = 1e9) {
-    g.save(); g.font = `800 ${size}px ${BODY}`; const w = g.measureText(str).width; if (w > maxW) { size *= maxW / w; g.font = `800 ${size}px ${BODY}`; }
+    g.save(); g.font = `400 ${size}px ${BODY}`; const w = g.measureText(str).width; if (w > maxW) { size *= maxW / w; g.font = `400 ${size}px ${BODY}`; }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(43,26,18,.55)'; g.fillText(str, x, y + 2); g.fillStyle = col; g.fillText(str, x, y); g.restore();
   }
 
   // ---------- chameleon (fallback art; CHAM.portrait wins when it exists) ----------
   // Origin = body centre, facing right, s = body length in px. mood: home | win | lose | fall | trap | bird
   const hasPortrait = () => !!(window.CHAM && typeof CHAM.portrait === 'function');
+  let C3N = 0;
   function cham(g, x, y, s, k, o) {
     o = o || {};
+    if (can3d()) { try {
+      const m = g.getTransform(), d = Math.min(devicePixelRatio || 1, 2), sx = (m.a * x + m.c * y + m.e) / d, sy = (m.b * x + m.d * y + m.f) / d, sc = Math.hypot(m.a, m.b) / d;
+      const rot = Math.atan2(m.b, m.a) + (o.rot || 0), md = o.mood || 'home', mood = md === 'win' ? 'win' : md === 'home' ? 'home' : 'lose';
+      if (cham3d('c' + (C3N++), k, sx, sy, s * sc * 1.25, o.t || 0, { dir: o.dir === -1 ? -1 : 1, mood, state: md === 'fall' ? 'dead' : md === 'win' ? 'fly' : 'idle', speed: 0, rz: -rot, load: o.load })) return;
+    } catch (e) {} }
     if (window.CHAM && typeof CHAM.portrait === 'function') {
       g.save(); try { if (o.dir === -1) { g.translate(x, y); g.scale(-1, 1); g.translate(-x, -y); }
         CHAM.portrait(g, x, y, s, { k, mood: o.mood || 'home', t: o.t || 0 }); g.restore(); return; } catch (e) { g.restore(); }
@@ -344,12 +351,12 @@ window.UI = (() => {
     const capY = wy + wh + ch * 0.12;
     title(g, CAP[cause][0], 0, capY, Math.min(52, cw * 0.17), cause === 'trap' ? '#9be05a' : cause === 'bird' ? '#ffb347' : '#ffd23f', -0.03);
     const lives = Math.max(0, Math.min(3, d.lives | 0));
-    g.font = `800 ${Math.round(cw * 0.055)}px ${BODY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#7a4a26';
+    g.font = `400 ${Math.round(cw * 0.055)}px ${BODY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#7a4a26';
     g.fillText(CAP[cause][1], 0, capY + ch * 0.1);
     // lives: hearts
     const hy = capY + ch * 0.2, hs = cw * 0.06;
     if (lives > 0) for (let i = 0; i < 3; i++) heart(g, (i - 1) * hs * 2.6, hy, hs, i < lives, age - 0.3 - i * 0.08);
-    else { g.fillStyle = '#c2381f'; g.font = `900 ${Math.round(cw * 0.06)}px ${BODY}`; g.fillText('No lives left!', 0, hy); }
+    else { g.fillStyle = '#c2381f'; g.font = `400 ${Math.round(cw * 0.06)}px ${BODY}`; g.fillText('No lives left!', 0, hy); }
     g.restore();
   }
   function pickedKFor() { const l = locals(); return l.length && typeof l[0].k === 'number' ? l[0].k : pick; }
@@ -464,7 +471,7 @@ window.UI = (() => {
       leafShape(g, leafX - 20, leafY, 0.2, 48 * u + 10, [LEAF[0], LEAF[1], LEAF[2]], 2.6);
       if (step === 0) {
         const px = cx - 40 * u, py = cy + 60 * u, pull = sm(Math.min(1, k * 1.6));
-        cham(g, px - pull * 14, py + pull * 10, s * (1 + pull * 0.08), pick, { dir: 1, mood: 'home', t });
+        cham(g, px - pull * 14, py + pull * 10, s * (1 + pull * 0.08), pick, { dir: 1, mood: 'home', t, load: pull });
         g.setLineDash([6, 8]); g.lineDashOffset = -t * 30; g.beginPath(); g.moveTo(px + s * 0.4, py - s * 0.1); g.lineTo(leafX, leafY); g.strokeStyle = '#fff8e0'; g.lineWidth = 4; g.stroke(); g.setLineDash([]);
         const fx = px + 40 * u - pull * 50 * u, fy = py + 100 * u + pull * 60 * u; flat(g, fx, fy, 22 * u + 6, 22 * u + 6, 'rgba(255,255,255,.5)'); g.beginPath(); g.arc(fx, fy, 22 * u + 6, 0, 7); g.strokeStyle = OL; g.lineWidth = 3; g.stroke();
       } else if (step === 1) {
@@ -520,7 +527,7 @@ window.UI = (() => {
       const gx = (sx - cw / 2) * upp, gy = -(sy - ch / 2) * upp, sc = px * upp / 3.0;
       e.g.position.set(gx, gy, 0); e.g.scale.setScalar(sc);
       let tongue = null; if (o.tongueTo) tongue = { x: (o.tongueTo[0] - sx) * upp / sc, y: -(o.tongueTo[1] - sy) * upp / sc, z: 0 };
-      CHAM.pose(e.g, { t, state: o.state || 'fly', mood: o.mood || 'win', speed: o.speed == null ? 1 : o.speed, dir: o.dir || 1, ang: 0, tongue });
+      CHAM.pose(e.g, { t, state: o.state || 'fly', mood: o.mood || 'win', speed: o.speed == null ? 1 : o.speed, dir: o.dir || 1, ang: 0, tongue, load: o.load || 0 });
       e.g.rotation.x = o.rx || 0; e.g.rotation.z = o.rz || 0;
       e.g.visible = true; e.used = true; R3.used = true; return true;
     } catch (e) { R3.failed = true; show3d(false); return false; }
@@ -528,7 +535,8 @@ window.UI = (() => {
   function render3d() {
     if (!R3.r) return;
     if (!R3.used) { if (R3.on) show3d(false); return; }
-    try { for (const id in R3.gs) { const e = R3.gs[id]; e.g.visible = !!e.used; e.used = false; } R3.r.render(R3.scene, R3.cam); show3d(true); } catch (e) { R3.failed = true; show3d(false); }
+    try { const z = HT.open ? '41' : screenState() === 'play' ? '7' : '1'; if (R3.c.style.zIndex !== z) R3.c.style.zIndex = z;
+      for (const id in R3.gs) { const e = R3.gs[id]; e.g.visible = !!e.used; e.used = false; } R3.r.render(R3.scene, R3.cam); show3d(true); } catch (e) { R3.failed = true; show3d(false); }
   }
 
   // ---------- WIN / LOSE ----------

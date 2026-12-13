@@ -804,7 +804,7 @@ const GAME = {
   // ---------- 3D ----------
   build3d(){
     const T3 = W3.THREE; this.T3 = T3;
-    W3.cam.follow({ yaw: 0, back: 10, height: -5, fov: 66, lag: 6, look: 0 }); W3.cam.target(0, 8, 0, true); W3.fog(30, 90);
+    W3.cam.follow({ yaw: 0.3, back: 26, height: -3.5, fov: 60, lag: 4, look: 0 }); W3.cam.target(0, 8, 0, true); this.camBack = 26; W3.fog(30, 90);
     const m = c => W3.mat.toy(c);
     this.geo = { ball: new T3.SphereGeometry(1, 20, 14), cyl: new T3.CylinderGeometry(1, 1, 1, 12).translate(0, 0.5, 0), cone: new T3.ConeGeometry(1, 1.4, 10) };
     this.mat = { trunk: m('#8a5a35'), anchor: m('#3fae4f'), trap: m('#b23a6e'), bird: m('#e2463b'), fruit: m('#ff8a2a'), bug: m('#ff8a2a'), tongue: m('#ff6fae'), eye: m('#ffffff'), pupil: m('#222222'),
@@ -849,14 +849,21 @@ const GAME = {
     this.tng.forEach(x => x.visible = false); if(this.ring) this.ring.visible = false;
   },
   draw3d(){
-    const tt = t, me0 = this.me(), alive = players.find(q => !q.out), me = me0 && me0.out && alive ? alive : me0, fy = me ? (this.over && this.over.why === 'sky' ? Math.max(...players.map(q => q.y)) : me.y) : 0, lo = fy - 50, hi = fy + 170;
-    // down the barrel: just behind and below, looking up the trunk at the route ahead
-    W3.cam.target((me ? me.x : 0)*S3*0.6, fy*S3 + 4, 0); W3.cam.speed(me ? Math.hypot(me.vx, me.vy)*0.12 : 0);
-    const vis = (o, y) => { const on = y > lo && y < hi; if(o.m) o.m.visible = on; if(o.sbm) o.sbm.visible = on; return on; };
+    const tt = t, me0 = this.me(), alive = players.find(q => !q.out), me = me0 && me0.out && alive ? alive : me0;
+    // front-on 3/4 view from slightly below: trunk centred, both lizards always in frame, smoothly following the pair up
+    const pys = (players.some(q => !q.out) ? players.filter(q => !q.out) : players).map(q => q.y), yA = Math.min(...pys), yB = Math.max(...pys), fy = (yA + yB)/2;
+    this.camBack += (Math.max(24, Math.min(46, 18 + (yB - yA)*S3*1.15)) - this.camBack)*Math.min(1, 2/60*3);
+    W3.cam.rig.back = this.camBack; W3.cam.target(0, fy*S3 + 3.5, -1); W3.cam.speed(me ? Math.hypot(me.vx, me.vy)*0.06 : 0);
+    const lo = yA - 140, hi = yB + 220;
+    const vis = (o, y) => { const on = y > lo && y < hi; if(o.m) o.m.visible = on; if(o.sbm) o.sbm.visible = on; if(o.br) o.br.visible = on; return on; };
     const aimO = me && me.aimOn && me.aim ? me.aim.o : null;
     for(const l of this.leaves){ if(!vis(l, l.y)) continue; const kd = l.goal ? 'goal' : l.trap ? 'trap' : 'anchor', g = this.obj3(l, kd); g.visible = true; g.position.set(l.x*S3, l.y*S3, 0);
       if(l.sun){ const sb = l.sbm || (l.sbm = this.obj3({}, 'sunbeam')); sb.visible = true; sb.position.set(l.x*S3, l.y*S3, 0); const occ = players.some(p => p.att === l);
         if(sb.userData.asset) asset('WORLD', 'pose', sb, 'sunbeam', { t: tt, occupied: occ }); else sb.material.opacity = (occ ? 0.45 : 0.28) + Math.sin(tt*3)*0.05; }
+      if(!l.goal && !l.br){ const T3 = this.T3, ax = l.x*S3, ay = l.y*S3, bx = Math.max(-3.6, Math.min(3.6, ax))*0.85, bz = -7.3 + Math.sqrt(4.8*4.8 - bx*bx) - 0.4,
+          a = new T3.Vector3(bx, ay - 1.4, bz), b = new T3.Vector3(ax, ay - 0.2, 0), d = b.clone().sub(a), len = d.length();
+        const br = new T3.Mesh(this.geo.limb || (this.geo.limb = new T3.CylinderGeometry(0.45, 1, 1, 10).translate(0, 0.5, 0)), this.mat.trunk); br.position.copy(a); br.quaternion.setFromUnitVectors(new T3.Vector3(0, 1, 0), d.normalize()); br.scale.set(0.5, len, 0.5);
+        br.castShadow = true; W3.add(br); this.objs3.push(br); l.br = br; }
       if(l.goal){ if(g.userData.asset) asset('WORLD', 'pose', g, 'goal', { t: tt }); else g.scale.setScalar(2 + Math.sin(tt*4)*0.2); continue; }
       const s = aimO === l ? 1.35 + Math.sin(tt*14)*0.08 : 1;
       if(g.userData.asset){ asset('WORLD', 'pose', g, l.trap ? 'trap' : 'anchor', { t: tt, open: !l.chomp, grabbed: players.some(p => p.att === l), aimed: aimO === l }); g.scale.setScalar(s); }
