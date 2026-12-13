@@ -445,12 +445,14 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
   var TRC = { x: 0, z: -7.3, r: 4.8 };
   function anchorBranch(W3, g) { var T = W3.THREE, k = kk(W3);
     if (!M.brGeo) { M.brGeo = new T.CylinderGeometry(0.12, 0.42, 1, 10, 3, false).translate(0, 0.5, 0); M.brMat = k.solid(PAL.trunk, { bark: true, rim: 0.9, paint: 0.3, ao: 0 });
-      M.side = [k.solid('#62d24a', { rim: 1.0, paint: 0.15, ao: 0 }), k.solid('#b27cf0', { rim: 1.0, paint: 0.15, ao: 0 })]; M.petal = S(W3, 0.11, 10, 8); M.moss = S(W3, 1, 12, 8); }
+      M.side = [k.solid('#3fc83a', { rim: 1.0, paint: 0.2, ao: 0 }), k.solid('#9a4ff0', { rim: 1.0, paint: 0.2, ao: 0 })];
+      M.leafSide = [k.solid('#52e83a', { rim: 1.2, paint: 0.1, ao: 0 }), k.solid('#b866ff', { rim: 1.2, paint: 0.1, ao: 0 })];
+      M.haloSide = [haloMat(W3, '#6dff4a', 1.1), haloMat(W3, '#c27aff', 1.3)]; M.aimSide = [haloMat(W3, '#d8ffb0', 1.8), haloMat(W3, '#f0d8ff', 1.8)]; M.petal = S(W3, 0.11, 10, 8); M.moss = S(W3, 1, 12, 8); }
     var piv = new T.Group(); g.add(piv);
     var b = new T.Mesh(M.brGeo, M.brMat); b.frustumCulled = false; piv.add(b);
     var bi = new T.Mesh(M.brGeo, mat(W3, 'ink', '#3a2414', { side: T.BackSide })); bi.scale.set(1.18, 1.0, 1.18); bi.frustumCulled = false; b.add(bi);
     var acc = [];
-    for (var i = 0; i < 3; i++) { var m = new T.Mesh(M.moss, M.side[0]); m.scale.set(0.3, 0.09, 0.3); m.frustumCulled = false; piv.add(m); acc.push(m); m.userData.u = 0.25 + i * 0.22; }
+    var sl = new T.Mesh(M.brGeo, M.side[0]); sl.frustumCulled = false; piv.add(sl); acc.push(sl);   // thick side-coloured moss sleeve over most of the branch
     var fl = new T.Group(); g.add(fl);
     for (i = 0; i < 5; i++) { var pa = i / 5 * Math.PI * 2, pt = new T.Mesh(M.petal, M.side[0]); pt.position.set(Math.cos(pa) * 0.42, Math.sin(pa) * 0.42, -0.18); pt.scale.set(1, 1, 0.6); pt.frustumCulled = false; fl.add(pt); acc.push(pt); }
     var tuft = []; for (i = 0; i < 4; i++) tuft.push({ x: Math.cos(i * 1.7) * 0.4, y: Math.sin(i * 1.7) * 0.35 - 0.05, z: -0.3, sx: 0.8, sy: 0.8, sz: 0.8, rz: i * 1.6, col: new T.Color(TINT[i % 3]) });
@@ -462,8 +464,9 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
     var ax = TRC.x + hx / hl * rr - p.x, az = TRC.z + hz / hl * rr - p.z, ay = -1.4;   // trunk attach point in local coords, a little below the tip
     var d = new T.Vector3(-ax, -ay, -az), L = d.length(); d.normalize();
     A.piv.position.set(ax, ay, az); A.piv.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); A.b.scale.set(1, L, 1);
-    for (var i = 0; i < 3; i++) { var m = A.acc[i]; m.position.set(0, L * m.userData.u, 0); m.scale.set(0.42 - i * 0.08, 0.1, 0.42 - i * 0.08); }
-    var c = M.side[p.x < 0 ? 0 : 1]; for (i = 0; i < A.acc.length; i++) A.acc[i].material = c; }
+    var sl = A.acc[0]; sl.position.set(0, L * 0.15, 0); sl.scale.set(1.25, L * 0.8, 1.25);
+    var si = p.x < 0 ? 0 : 1, c = M.side[si]; for (var i = 0; i < A.acc.length; i++) A.acc[i].material = c;
+    var w = g.userData.w; if (w) { if (w.lf) w.lf.material = M.leafSide[si]; if (w.halo) w.halo.material = M.haloSide[si]; if (w.aim) w.aim.material = M.aimSide[si]; } }
   var anchor = safe(function (W3, CLAY) { kk(W3); var T = W3.THREE, g = new T.Group(), body = new T.Group(); g.add(body); g.userData.br = anchorBranch(W3, g);
     var halo = new T.Mesh(M.hq || (M.hq = new T.PlaneGeometry(1.7, 1.7)), haloMat(W3, '#ffc86a', 0.8)); halo.frustumCulled = false; halo.renderOrder = 4; g.add(halo);
     var aim = new T.Mesh(M.hq, haloMat(W3, '#fff4b0', 1.6)); aim.frustumCulled = false; aim.renderOrder = 4; aim.visible = false; g.add(aim);
@@ -476,7 +479,7 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
     var gl = mesh(W3, S(W3, 0.08, 10, 8), 'gloss', '#ffffff', { tr: 1, op: 0.85 }); gl.position.set(-0.1, 0.12, 0.13); gl.scale.set(1.7, 0.55, 0.35); body.add(gl);
     var rib = mesh(W3, new T.BoxGeometry(0.6, 0.03, 0.02), 'rib', '#4f8f36', { tr: 1, op: 0.8 }); rib.position.set(0.04, 0, 0.06); body.add(rib);
     var st = inkd(W3, body, new T.CylinderGeometry(0.035, 0.05, 0.26, 6), 'stem', '#6a4a2a', 1.25); st.position.set(-0.45, 0, 0); st.rotation.z = Math.PI / 2; var kn = inkd(W3, body, S(W3, 0.07, 10, 8), 'knob', '#8a5a34', 1.2); kn.position.set(-0.58, 0, 0);
-    g.userData.w = { body: body, halo: halo, aim: aim }; return g; });
+    g.userData.w = { body: body, halo: halo, aim: aim, lf: lf }; return g; });
 
   var bird = safe(function (W3, CLAY) { kk(W3); return hzBird(W3, CLAY); });
 

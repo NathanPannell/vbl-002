@@ -438,19 +438,19 @@ window.UI = (() => {
 
   // ---------- HOW TO PLAY: fullscreen on first launch, "?" on home reopens it ----------
   const HT = { el: null, cv: null, g: null, open: false, t0: 0, step: 0 };
-  const STEPS = ['Tap to climb your side\'s branches', 'TONGUE TWIST grabs your buddy for a piggyback', 'Wait out birds and flytraps', 'Beat the rising water and burst into the sky together!'];
+  const STEPS = ['Climb your colour: tap to tongue up to your next branch', 'Gap? Hit TONGUE TWIST to grab your buddy and get hauled up', 'Take turns helping, dodge birds and flytraps, reach the top fast'];
   function buildHowto() {
     const q = document.createElement('button'); q.id = 'uiQ'; q.type = 'button'; q.textContent = '?'; q.setAttribute('aria-label', 'How to play'); q.hidden = true;
     q.addEventListener('click', () => openHowto()); stopEv(q); document.body.appendChild(q); HT.q = q;
     const el = document.createElement('div'); el.id = 'uiHowto'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'How to play');
-    el.innerHTML = '<canvas></canvas><div class="htCard"><div class="htDots"></div><p class="htLine"></p><button type="button" class="htGo">Got it!</button><button type="button" class="htSkip">skip</button></div>';
+    el.innerHTML = '<canvas></canvas><div class="htCard"><div class="htDots"></div><p class="htLine"></p><button type="button" class="htGo">Next</button><button type="button" class="htSkip">skip</button></div>';
     for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'keydown', 'keyup']) el.addEventListener(ev, e => e.stopPropagation());
-    el.querySelector('.htGo').addEventListener('click', closeHowto); el.querySelector('.htSkip').addEventListener('click', closeHowto);
+    el.querySelector('.htGo').addEventListener('click', () => { if (HT.step >= STEPS.length - 1) closeHowto(); else { HT.step++; HT.t0 = performance.now() / 1000; HT.line = 0; } }); el.querySelector('.htSkip').addEventListener('click', closeHowto);
     document.body.appendChild(el); HT.el = el; HT.cv = el.querySelector('canvas'); HT.g = HT.cv.getContext('2d');
     let seen = null; try { seen = localStorage.getItem('tt-howto'); } catch (e) { seen = '1'; }
     if (!seen) openHowto();
   }
-  function openHowto() { if (!HT.el) return; HT.open = true; HT.el.hidden = false; HT.t0 = performance.now() / 1000; }
+  function openHowto() { if (!HT.el) return; HT.open = true; HT.step = 0; HT.line = 0; HT.el.hidden = false; HT.t0 = performance.now() / 1000; }
   function closeHowto() { HT.open = false; if (HT.el) HT.el.hidden = true; try { localStorage.setItem('tt-howto', '1'); } catch (e) {} }
   function howtoFrame(t) {
     if (HT.q) HT.q.hidden = !(screenState() === 'title') || HT.open;
@@ -462,37 +462,50 @@ window.UI = (() => {
     try {
       jungle(g, t, 1);
       g.fillStyle = 'rgba(43,26,18,.35)'; g.fillRect(0, 0, w, h);
-      const age = t - HT.t0, step = Math.floor(age / 2.6) % 4, k = age % 2.6 / 2.6;
-      if (step !== HT.step || !HT.line) { HT.step = step; HT.line = 1; HT.el.querySelector('.htLine').textContent = STEPS[step];
+      const age = t - HT.t0, step = HT.step, LOOP = 3.2, k = (age % LOOP) / LOOP;
+      if (!HT.line) { HT.line = 1; HT.el.querySelector('.htLine').textContent = STEPS[step];
+        HT.el.querySelector('.htGo').textContent = step === STEPS.length - 1 ? "Let's climb!" : 'Next';
         HT.el.querySelector('.htDots').innerHTML = STEPS.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join(''); }
-      const u = Math.min(w / 390, h / 844), cx = w / 2, cy = h * 0.4, s = 110 * u + 20;
-      title(g, 'HOW TO PLAY', cx, h * 0.1, Math.min(w * 0.12, 48), '#ffd23f', -0.03);
-      const leafX = cx + 70 * u, leafY = cy - 150 * u;
-      leafShape(g, leafX - 20, leafY, 0.2, 48 * u + 10, [LEAF[0], LEAF[1], LEAF[2]], 2.6);
+      const u = Math.min(w / 390, h / 844), cx = w / 2, s = 100 * u + 18, gap = 120 * u + 20, base = h * 0.56;
+      title(g, 'HOW TO PLAY', cx, h * 0.08, Math.min(w * 0.12, 48), '#ffd23f', -0.03);
+      // branch ladder: green-moss on the left, purple-moss on the right, scrolling as the lizards climb
+      const ladder = (scroll) => { for (let i = -1; i < 6; i++) { const y = base - i * gap + scroll, left = i % 2 === 0;
+        for (const side of [0, 1]) { const x0 = side ? cx + 10 * u : -10, x1 = side ? w + 10 : cx - 10 * u, yy = y + (side ? gap / 2 : 0);
+          branch(g, x0, yy, x1, yy - 6, 14 * u + 4, t); g.beginPath(); g.moveTo(x0 + 10, yy - 7 * u); g.lineTo(x1 - 10, yy - 13 * u); g.lineCap = 'round'; g.strokeStyle = side ? '#a35ee0' : '#6fc23a'; g.lineWidth = 6 * u + 2; g.stroke(); } } };
+      const tongueLine = (x0, y0, x1, y1, q) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q); g.lineCap = 'round'; g.strokeStyle = OL; g.lineWidth = 10; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 6; g.stroke(); };
+      const gx = cx - 95 * u, px = cx + 95 * u;
       if (step === 0) {
-        const px = cx - 40 * u, py = cy + 60 * u, pull = sm(Math.min(1, k * 1.6));
-        cham(g, px - pull * 14, py + pull * 10, s * (1 + pull * 0.08), pick, { dir: 1, mood: 'home', t, load: pull });
-        g.setLineDash([6, 8]); g.lineDashOffset = -t * 30; g.beginPath(); g.moveTo(px + s * 0.4, py - s * 0.1); g.lineTo(leafX, leafY); g.strokeStyle = '#fff8e0'; g.lineWidth = 4; g.stroke(); g.setLineDash([]);
-        const fx = px + 30 * u, fy = py + 110 * u, tp = (t * 2) % 1; flat(g, fx, fy, (16 + tp * 14) * u + 6, (16 + tp * 14) * u + 6, `rgba(255,255,255,${0.6 - tp * 0.5})`); g.beginPath(); g.arc(fx, fy, 22 * u + 6, 0, 7); g.strokeStyle = OL; g.lineWidth = 3; g.stroke();
-      } else if (step === 1 && false) {
-        const q = sm(k), px = cx - 40 * u + (leafX - cx + 30 * u) * q, py = cy + 60 * u + (leafY - cy - 60 * u + 60 * u) * q - Math.sin(q * Math.PI) * 40 * u;
-        g.beginPath(); g.moveTo(px + s * 0.3, py - s * 0.1); g.lineTo(leafX, leafY); g.strokeStyle = OL; g.lineWidth = 10; g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 6; g.stroke();
-        cham(g, px, py, s, pick, { dir: 1, mood: 'win', t, rot: -0.4 * (1 - q) });
+        // green taps: tongue shoots to the next green branch, then hauls up; ladder scrolls down
+        const shoot = sm(Math.min(1, k / 0.3)), pull = sm((k - 0.35) / 0.5), scroll = pull * gap;
+        ladder(scroll);
+        const y0 = base - s * 0.32, yN = base - gap - s * 0.32 + scroll, cy = y0 + (yN - y0) * pull + Math.sin(pull * Math.PI) * -20 * u;
+        if (k < 0.85) tongueLine(gx + s * 0.3, cy - s * 0.1, gx + 20 * u, base - gap + scroll - 8, k < 0.35 ? shoot : 1 - pull);
+        cham(g, gx, cy, s, 0, { dir: 1, mood: pull > 0 && pull < 1 ? 'win' : 'home', t });
+        cham(g, px, base + gap / 2 - s * 0.32, s * 0.9, 1, { dir: -1, mood: 'home', t: t + 1 });
+        const tp = (t * 2) % 1; flat(g, cx, h * 0.7, (14 + tp * 16) * u + 6, (14 + tp * 16) * u + 6, `rgba(255,255,255,${0.7 - tp * 0.6})`); label(g, 'tap!', cx, h * 0.7, 20 * u + 6, '#fff8e0');
       } else if (step === 1) {
-        const q = sm(k), ax = cx - 60 * u, ay = cy + 40 * u, bx = cx + 85 * u, byy = cy + 90 * u - q * 230 * u;
-        cham(g, ax, ay, s * 0.9, pick, { dir: 1, mood: 'home', t });
-        g.beginPath(); g.moveTo(ax + s * 0.35, ay - s * 0.08); g.lineTo(bx - s * 0.2, byy); g.strokeStyle = OL; g.lineWidth = 9; g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 5; g.stroke();
-        cham(g, bx, byy, s * 0.9, pick === 1 ? 0 : 1, { dir: -1, mood: 'win', t, rot: q * 0.6 });
-      } else if (step === 2) {
-        const ax = cx - 60 * u, ay = cy + 60 * u, bxp = w * (1.1 - k * 1.3), byp = cy - 60 * u;
-        cham(g, ax, ay, s * 0.9, 0, { dir: 1, mood: 'home', t });
-        g.save(); g.translate(bxp, byp); g.scale(-1, 1); ball(g, 0, 0, 34 * u + 6, 28 * u + 5, ['#ffc58a', '#f2752e', '#b23a1a'], 3); g.beginPath(); g.moveTo(28 * u + 6, -4); g.lineTo(52 * u + 8, 4); g.lineTo(28 * u + 6, 12); g.closePath(); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 3; g.strokeStyle = OL; g.stroke(); flat(g, 12 * u, -8 * u, 6 * u + 2, 6 * u + 2, '#fff'); flat(g, 14 * u, -7 * u, 3 * u + 1, 3 * u + 1, OL); g.restore();
-        label(g, 'wait...', ax, ay - s * 0.7, 22 * u + 6, '#fff3b0');
+        // purple is stuck at a gap: TONGUE TWIST, its tongue grabs green above and green hauls it up (piggyback)
+        ladder(0);
+        const gy = base - gap - s * 0.32, shoot = sm(Math.min(1, k / 0.3)), haul = sm((k - 0.4) / 0.45);
+        const py0 = base + gap / 2 - s * 0.32, pyy = py0 + (gy - s * 0.35 - py0) * haul, pxx = px + (gx + 10 * u - px) * haul;
+        cham(g, gx, gy, s, 0, { dir: 1, mood: 'home', t });
+        if (k < 0.9) tongueLine(pxx - s * 0.3, pyy - s * 0.1, gx, gy, k < 0.4 ? shoot : 1);
+        cham(g, pxx, pyy, s * 0.9, 1, { dir: -1, mood: haul > 0.05 ? 'win' : 'home', t: t + 1 });
+        g.save(); g.translate(cx, h * 0.7); const sq = k < 0.15 ? 0.9 : 1; g.scale(1 / sq, sq); g.beginPath(); g.roundRect(-110 * u - 10, -22 * u - 6, 220 * u + 20, 44 * u + 12, 999);
+        const bgr = g.createLinearGradient(0, -24, 0, 24); bgr.addColorStop(0, '#ffd84a'); bgr.addColorStop(1, '#f07a12'); g.fillStyle = bgr; g.fill(); g.lineWidth = 3; g.strokeStyle = OL; g.stroke(); g.restore();
+        title(g, 'TONGUE TWIST', cx, h * 0.7, 22 * u + 6, '#ffffff', 0);
       } else {
-        const wy = h * 0.62 - k * 40 * u; const wg = g.createLinearGradient(0, wy, 0, h); wg.addColorStop(0, 'rgba(80,180,230,.9)'); wg.addColorStop(1, 'rgba(30,90,160,.95)');
-        g.fillStyle = wg; g.beginPath(); g.moveTo(0, wy); for (let x = 0; x <= w; x += 20) g.lineTo(x, wy + Math.sin(x / 30 + t * 3) * 5); g.lineTo(w, h); g.lineTo(0, h); g.fill();
-        cham(g, cx - 70 * u, cy + 90 * u - k * 120 * u, s * 0.85, 1, { dir: 1, mood: 'win', t: t + 0.5, rot: -0.3 });
-        cham(g, cx, cy + 40 * u - k * 120 * u, s, pick, { dir: 1, mood: 'win', t, rot: -0.3 });
+        // take turns: they leapfrog, a bird swoops by, then burst into the sky
+        const burst = sm((k - 0.72) / 0.2);
+        ladder(k * gap * 1.5);
+        const half = k < 0.36, a = half ? sm(k / 0.36) : 1, b2 = half ? 0 : sm((k - 0.36) / 0.36);
+        const gyy = base - s * 0.32 - a * gap * 0.7 - b2 * gap * 0.3 - burst * h * 0.3, pyy = base + gap / 2 - s * 0.32 - b2 * gap * 1.1 - burst * h * 0.3;
+        cham(g, gx, gyy, s * 0.95, 0, { dir: 1, mood: 'win', t });
+        cham(g, px, pyy, s * 0.9, 1, { dir: -1, mood: 'win', t: t + 1 });
+        const bxp = w * (1.15 - k * 1.5), byp = h * 0.3; g.save(); g.translate(bxp, byp); g.scale(-1, 1); ball(g, 0, 0, 30 * u + 6, 24 * u + 5, ['#ffc58a', '#f2752e', '#b23a1a'], 3);
+        g.beginPath(); g.moveTo(24 * u + 6, -4); g.lineTo(46 * u + 8, 4); g.lineTo(24 * u + 6, 12); g.closePath(); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 3; g.strokeStyle = OL; g.stroke(); flat(g, 10 * u, -7 * u, 5 * u + 2, 5 * u + 2, '#fff'); flat(g, 12 * u, -6 * u, 2.5 * u + 1, 2.5 * u + 1, OL); g.restore();
+        if (burst > 0) { g.globalAlpha = burst * 0.85; const sg = g.createRadialGradient(cx, h * 0.15, 10, cx, h * 0.15, h * 0.7); sg.addColorStop(0, '#fffbe0'); sg.addColorStop(0.4, '#8fd0ff'); sg.addColorStop(1, 'rgba(63,155,232,0)'); g.fillStyle = sg; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+          for (let i = 0; i < 8; i++) sparkle(g, cx + Math.cos(i * 0.8 + t) * 120 * u, h * 0.25 + Math.sin(i * 0.8 + t) * 60 * u, 10 * burst, burst); }
       }
     } catch (e) {} finally { W = sw; H = sh; }
   }

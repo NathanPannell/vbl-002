@@ -347,37 +347,67 @@
       f(t + 0.005, args && args[0]);
     } catch(e){}
   }
-  const sfx = {};
+  // sfx works both ways: MUSIC.sfx.fling() and MUSIC.sfx('fling') (the game calls asset('MUSIC', 'sfx', 'fling'))
+  const sfx = function(name){ if(typeof name === 'string') fire(name, Array.prototype.slice.call(arguments, 1)); };
   for(const k of Object.keys(SFX)) sfx[k] = function(){ fire(k, arguments); };
 
+  function doInit(ctx, dest, opts){
+    try {
+      if(opts && 'muted' in opts) setMuted(opts.muted);
+      if(!ctx || (C === ctx && out)) return;
+      C = ctx; manual = !!(opts && opts.manual); build(dest || ctx.destination);
+      if(opts && 'muted' in opts) gMute = !!opts.muted;
+    } catch(e){ C = null; out = null; }
+  }
+  function doStart(sd){
+    try {
+      if(!C || !out) return; seed = (sd | 0) || 1; song = makeSong();
+      if(sess){ const o2 = sess; o2.gain.setTargetAtTime(0, now(), 0.05); setTimeout(() => { try { o2.disconnect(); } catch(e){} }, 800); }
+      sess = C.createGain(); sess.gain.value = 1; sess.connect(mus); duckG.gain.cancelScheduledValues(now()); duckG.gain.setValueAtTime(1, now());
+      playing = true; cur = { fi: 0, bar: 0, st: 0 }; spd = 0; nextT = C.currentTime + 0.08;
+      startAmb();
+      if(!timer && !manual) timer = setInterval(() => { try { pump(); } catch(e){} }, 50);
+      pump();
+    } catch(e){}
+  }
+  function doStop(){
+    try {
+      playing = false;
+      if(sess && C){ const o2 = sess; sess = null; o2.gain.cancelScheduledValues(now()); o2.gain.setValueAtTime(o2.gain.value, now()); o2.gain.linearRampToValueAtTime(0, now() + 0.6); setTimeout(() => { try { o2.disconnect(); } catch(e){} }, 1500); }
+      if(amb && C){ amb.gain.cancelScheduledValues(now()); amb.gain.setTargetAtTime(0.5, now(), 0.5); } // ambience lingers quietly on game over
+    } catch(e){}
+  }
+  function doInt(v){ v = +v; if(v === v) spd = Math.max(0, Math.min(1, v)); }
+
+  // Autopilot: until the game makes these calls itself, follow its globals (AC, muted, state, players, T.FINISH, GAME.left).
+  // Each part switches off for good the moment the game calls that function directly.
+  const ext = { init: false, start: false, int: 0 };
+  let autoPlaying = false;
+  function autopilot(){
+    try {
+      /* eslint-disable no-undef */
+      if(!ext.init && !C && typeof AC !== 'undefined' && AC && AC.createGain) doInit(AC, AC.destination, { muted: typeof muted === 'boolean' ? muted : false });
+      if(!C || ext.start) return;
+      const st = typeof state === 'string' ? state : null; if(st === null) return;
+      if(st === 'play' && !autoPlaying){ autoPlaying = true; doStart((Math.random() * 1e6) | 0); }
+      else if(st !== 'play' && autoPlaying){ autoPlaying = false; doStop(); }
+      if(autoPlaying && Date.now() - ext.int > 2000){
+        let h = 0; const fin = typeof T === 'object' && T && T.FINISH ? T.FINISH : 520;
+        if(typeof players !== 'undefined' && players && players.length) for(const p of players) h = Math.max(h, ((p && (p.maxY || p.y)) || 0) / fin);
+        let v = Math.min(1, h * 1.05);
+        if(typeof GAME === 'object' && GAME && typeof GAME.left === 'number' && GAME.left < 15) v = Math.max(v, 0.88);
+        doInt(v);
+      }
+      /* eslint-enable no-undef */
+    } catch(e){}
+  }
+  try { if(typeof document !== 'undefined') setInterval(autopilot, 150); } catch(e){}
+
   window.MUSIC = {
-    init(ctx, dest, opts){
-      try {
-        if(opts && 'muted' in opts) setMuted(opts.muted);
-        if(!ctx || (C === ctx && out)) return;
-        C = ctx; manual = !!(opts && opts.manual); build(dest || ctx.destination);
-        if(opts && 'muted' in opts) gMute = !!opts.muted;
-      } catch(e){ C = null; out = null; }
-    },
-    start(sd){
-      try {
-        if(!C || !out) return; seed = (sd | 0) || 1; song = makeSong();
-        if(sess){ const o2 = sess; o2.gain.setTargetAtTime(0, now(), 0.05); setTimeout(() => { try { o2.disconnect(); } catch(e){} }, 800); }
-        sess = C.createGain(); sess.gain.value = 1; sess.connect(mus); duckG.gain.cancelScheduledValues(now()); duckG.gain.setValueAtTime(1, now());
-        playing = true; cur = { fi: 0, bar: 0, st: 0 }; spd = 0; nextT = C.currentTime + 0.08;
-        startAmb();
-        if(!timer && !manual) timer = setInterval(() => { try { pump(); } catch(e){} }, 50);
-        pump();
-      } catch(e){}
-    },
-    stop(){
-      try {
-        playing = false;
-        if(sess && C){ const o2 = sess; sess = null; o2.gain.cancelScheduledValues(now()); o2.gain.setValueAtTime(o2.gain.value, now()); o2.gain.linearRampToValueAtTime(0, now() + 0.6); setTimeout(() => { try { o2.disconnect(); } catch(e){} }, 1500); }
-        if(amb && C){ amb.gain.cancelScheduledValues(now()); amb.gain.setTargetAtTime(0.5, now(), 0.5); } // ambience lingers quietly on game over
-      } catch(e){}
-    },
-    intensity(v){ try { v = +v; if(v === v) spd = Math.max(0, Math.min(1, v)); } catch(e){} },
+    init(ctx, dest, opts){ ext.init = true; doInit(ctx, dest, opts); },
+    start(sd){ ext.start = true; autoPlaying = false; doStart(sd); },
+    stop(){ ext.start = true; autoPlaying = false; doStop(); },
+    intensity(v){ try { ext.int = Date.now(); doInt(v); } catch(e){} },
     mute(m){ try { gMute = !!m; setMuted(m); } catch(e){} },
     sfx,
     _tick(){ try { pump(); } catch(e){} },                       // offline render harness only

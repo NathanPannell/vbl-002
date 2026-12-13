@@ -11,7 +11,8 @@
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   const now = () => C ? C.currentTime : 0;
   const R = Math.random;
-  const vary = (a) => 1 + (R() * 2 - 1) * (a || 0.06); // small pitch variation so frequent sfx don't nag
+  const vary = () => 1; // per-play pitch variation now comes from sfxPV (detune on every sfx oscillator and noise filter)
+  let sfxPV = 0, sfxA = 0; // while an sfx is being built: pitch factor (0 = off) and minimum attack
 
   // ---------- bus ----------
   function impulse(sec, decay){
@@ -29,7 +30,7 @@
     comp.connect(tone); tone.connect(lim); lim.connect(master); master.connect(dest);
     out = comp;
     mus = C.createGain(); mus.gain.value = 0.34; lvlG = C.createGain(); lvlG.gain.value = 0.72; duckG = C.createGain(); mus.connect(lvlG); lvlG.connect(duckG); duckG.connect(out);
-    sfxG = C.createGain(); sfxG.gain.value = 1; sfxG.connect(out);
+    sfxG = C.createGain(); sfxG.gain.value = 0.34; const sfxLP = C.createBiquadFilter(); sfxLP.type = 'lowpass'; sfxLP.frequency.value = 4200; sfxLP.Q.value = 0.5; sfxG.connect(sfxLP); sfxLP.connect(out); // sfx sit ~8 dB under, no harsh top
     amb = C.createGain(); amb.gain.value = 0; amb.connect(out);
     const rev = C.createConvolver(); rev.buffer = impulse(2.0, 2.6); revIn = C.createBiquadFilter(); revIn.type = 'highpass'; revIn.frequency.value = 260;
     const revOut = C.createGain(); revOut.gain.value = 0.45; revIn.connect(rev); rev.connect(revOut); revOut.connect(out);
@@ -38,18 +39,19 @@
     dlyIn.connect(dly); dly.connect(dlp); dlp.connect(fb); fb.connect(dly); const dOut = C.createGain(); dOut.gain.value = 0.3; dlp.connect(dOut); dOut.connect(out);
   }
   function send(node, r, d){ if(r){ const g = C.createGain(); g.gain.value = r; node.connect(g); g.connect(revIn); } if(d){ const g = C.createGain(); g.gain.value = d; node.connect(g); g.connect(dlyIn); } }
-  function env(g, t, a, peak, dec, sus){ g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(Math.max(0.0001, sus || 0.0001), t + a + dec); }
+  function env(g, t, a, peak, dec, sus){ if(sfxA && a < sfxA) a = sfxA; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(Math.max(0.0001, sus || 0.0001), t + a + dec); }
   function stopAt(nodes, t){ for(const n of nodes) try { n.stop(t); } catch(e){} }
   function pan(dst, p){ if(!p || !C.createStereoPanner) return dst; const s = C.createStereoPanner(); s.pan.value = p; s.connect(dst); return s; }
 
   // ---------- voices ----------
-  function osc(type, f, t){ const o = C.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); return o; }
+  function osc(type, f, t){ const o = C.createOscillator(); if(sfxPV && type === 'sawtooth') type = 'triangle'; o.type = type; o.frequency.setValueAtTime(f, t); if(sfxPV && f > 30) o.detune.value = 1200 * Math.log2(sfxPV); o.start(t); return o; }
   function blip(dst, t, f0, f1, dur, vol, type, r, d){
     const o = osc(type || 'sine', f0, t), g = C.createGain();
     if(f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     env(g, t, 0.004, vol, dur); o.connect(g); g.connect(dst); send(g, r, d); stopAt([o], t + dur + 0.05); return g;
   }
   function nz(dst, t, dur, ft, f0, vol, f1, q, r, a){
+    if(sfxPV){ f0 *= sfxPV; if(f1) f1 *= sfxPV; }
     const s = C.createBufferSource(); s.buffer = noise(); const fl = C.createBiquadFilter(); fl.type = ft; fl.frequency.setValueAtTime(f0, t); fl.Q.value = q || 1;
     if(f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
     const g = C.createGain(); env(g, t, a || 0.003, vol, dur); s.connect(fl); fl.connect(g); g.connect(dst); send(g, r); s.start(t, R() * 1.5); s.stop(t + dur + 0.05); return g;
@@ -343,8 +345,9 @@
       if(!C || !out || isMuted) return;
       if(C.state === 'suspended' && C.resume) { try { C.resume(); } catch(e){} }
       const f = SFX[name]; if(!f) return;
-      const t = C.currentTime, l = lastPlay[name] || -1; if(t - l < 0.04) return; lastPlay[name] = t; // two players at once: one sound
-      f(t + 0.005, args && args[0]);
+      const t = C.currentTime, l = lastPlay[name] || -1; if(t - l < 0.12) return; lastPlay[name] = t; // at most one per 120 ms per sound (two players at once: one sound)
+      sfxPV = 1 + (R() * 2 - 1) * 0.04; sfxA = 0.007;
+      try { f(t + 0.005, args && args[0]); } finally { sfxPV = 0; sfxA = 0; }
     } catch(e){}
   }
   // sfx works both ways: MUSIC.sfx.fling() and MUSIC.sfx('fling') (the game calls asset('MUSIC', 'sfx', 'fling'))

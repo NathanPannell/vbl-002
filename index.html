@@ -636,7 +636,7 @@ if(THEME.polish) cv.style.filter = 'saturate(1.12) contrast(1.05)';   // cheap g
 // ===================================================================
 // ---- Tongue Chameleons: hold = sticky tongue onto a leaf and swing, release = fling. First to the flower wins.
 // ---- Tongue Twister: drag back and let go to shoot your tongue at an anchor; it yanks you in, loads and launches you. Burst through the canopy first.
-const ROUND = +new URLSearchParams(location.search).get('round') || 60;    // the flood reaches the canopy at ROUND seconds
+const ROUND = +new URLSearchParams(location.search).get('round') || 85;    // the flood reaches the canopy at ROUND seconds
 const S3 = 0.2;                                              // physics units -> 3D units (x ±40 → ±8, finish 520 → 104)
 const T = { G: 62, REACH: 52, CONE: 0.62, YANK: 95, LOAD: 0.3, LAUNCH: 30, LAUNCH_K: 0.85, VMAX: 85, FINISH: 520, Z1: 170, Z2: 350, STEAL: false, FRUIT_HIT: 6, ANCHOR_HIT: 7, SHOT: 0.13, HANG: 0.25, BASK: 0.7, FRUIT_STA: 0.12 };
 const tune = new URLSearchParams(location.search);          // dials: ?steal=1 (tongue the rival's anchor to yank it loose)
@@ -949,7 +949,7 @@ Object.assign(GAME, {
   sit(p, l){ p.on = l; p.att = null; p.ph = ''; p.ground = false; p.x = l.x; p.y = l.y + 1.2; p.vx = p.vy = 0; p.dir = -Math.sign(l.x) || p.dir; },
   next(p, fromY){ if(this.allOut(p)) return this.leaves.filter(l => !l.goal && l.y > fromY + 3 && l.y < fromY + T.REACH).sort((a, b) => a.y - b.y)[0] || this.goalNear(fromY);
     return this.lad[p.side].find(l => l.y > fromY + 3 && l.y < fromY + T.REACH) || this.goalNear(fromY); },
-  goalNear(y){ const g = this.leaves.find(l => l.goal); return g && g.y - y < T.REACH + 6 ? g : null; },
+  goalNear(y){ const g = this.leaves.find(l => l.goal); return g && g.y - y < T.REACH + 22 ? g : null; },
   allOut(p){ return players.every(q => q === p || q.out); },
   buddy(p){ return players.find(q => q !== p); },
   canTwist(p){ const b = this.buddy(p); return !!(b && !b.out && !p.out && !p.rideOn && !p.ph && b.y > p.y + 6 && !b.rideOn); },
@@ -995,7 +995,7 @@ Object.assign(GAME, {
   update(dt){
     levelT = 0; dt = Math.min(dt, 1/30);
     if(!this.over){ this.el += dt; this.left = Math.max(0, this.left - dt); }
-    this.water = -60 + (T.FINISH + 60)*(1 - this.left/ROUND);
+    this.water = -80 + (T.FINISH + 80)*Math.pow(1 - this.left/ROUND, 1.15);
     if(this.left <= 0 && !this.over) this.finish(false, 'time');
     const tt = t;
     for(const l of this.leaves) if(l.trap){ const c = (tt + l.ph) % (T.TRAP_ON + T.TRAP_OFF); l.danger = c < T.TRAP_ON; if(l.chomp) l.chomp = Math.max(0, l.chomp - dt*2); }
