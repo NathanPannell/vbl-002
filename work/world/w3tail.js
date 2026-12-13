@@ -53,7 +53,7 @@
     for (i = 0; i < 16; i++) { s = i % 2 ? 1 : -1; ferns.push({ x: s * (5 + r() * 18), y: 0.1, z: -2 - r() * 14, sx: 1.5 + r(), sy: 1.4 + r(), sz: 1.5 + r(), ry: r() * 6, col: new T.Color(PAL.fern).multiplyScalar(0.85 + r() * 0.3) }); }
     for (i = 0; i < 8; i++) { var a = i / 8 * Math.PI - Math.PI; roots.push({ x: Math.cos(a) * 2, y: -0.3, z: -tw - 2.5 - Math.sin(a) * 2, sx: 4, sy: 1.4, sz: 4, ry: i * 0.8, col: new T.Color(PAL.trunk2) }); }
     for (i = 0; i < 9; i++) { s = i % 2 ? 1 : -1; shafts.push({ x: s * (4 + r() * 10), y: 20 + i * 10, z: -4 - r() * 6, sx: 3 + r() * 3, sy: 30, sz: 1, rx: -0.2, rz: s * (0.3 + r() * 0.2) }); }
-    if (!k.geo.limb) { k.geo.limb = new T.CylinderGeometry(0.45, 0.75, 1, 10, 4, true); k.geo.mainTrunk = (function () { var gg = new T.CylinderGeometry(0.42, 0.46, 1, 64, 60, true).translate(0, 0.5, 0), q = gg.attributes.position;
+    if (!k.geo.limb) { k.geo.limb = new T.CylinderGeometry(0.3, 0.75, 1, 12, 4, false); k.geo.mainTrunk = (function () { var gg = new T.CylinderGeometry(0.42, 0.46, 1, 64, 60, true).translate(0, 0.5, 0), q = gg.attributes.position;
         for (var j = 0; j < q.count; j++) { var x = q.getX(j), z = q.getZ(j), y = q.getY(j), a = Math.atan2(z, x);
           var rr = 1 + 0.045 * Math.pow(Math.abs(Math.sin(a * 11 + Math.sin(y * 9) * 0.6)), 0.6) + 0.02 * Math.sin(a * 23 + y * 40) + 0.03 * Math.sin(y * 13 + a * 3);
           q.setXYZ(j, x * rr, y, z * rr); } gg.computeVertexNormals(); return gg; })();
@@ -80,7 +80,7 @@
       var bx = ca * tw * 0.92, bz = -tw - 2.5 + sa2 * tw * 0.92, by = 1.4 + r() * 0.6, sc = 1.6 + r() * 0.5;
       fingers.push({ x: bx + dd.x * L / 2, y: by + dd.y * L / 2, z: bz + dd.z * L / 2, sx: sc, sy: L, sz: sc, rx: ee.x, ry: ee.y, rz: ee.z, col: new T.Color(PAL.trunk).multiplyScalar(0.7) }); }
     add(inked(T, add(inst(T, k.geo.finger, k.mat.mainTrunk || k.mat.trunk, fingers)), k.mat.ink));
-    add(inked(T, add(inst(T, k.geo.limb, k.mat.log, limbs)), k.mat.ink));
+    add(inked(T, add(inst(T, k.geo.limb, k.mat.mainTrunk || k.mat.log, limbs)), k.mat.ink));
     add(inst(T, k.geo.card, k.mat.card, cards));
     add(inst(T, k.geo.fern, k.mat.fern, ferns));
     add(inst(T, k.geo.vine, k.mat.vine, vines));

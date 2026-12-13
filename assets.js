@@ -4,7 +4,7 @@
 // Publish a new version of any file with: ../vibers-league/bin/publish.sh work/<x>/<file> <file> "note" [--ship]
 (function () {
   var files = [
-    "world.js", "cham.js", "music.js", "ui.js"
+    "world.js", "extras.js", "cham.js", "music.js", "ui.js"
   ];
   var css = [
     "ui.css"
