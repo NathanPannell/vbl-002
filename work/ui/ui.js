@@ -470,7 +470,7 @@ window.UI = (() => {
       title(g, 'HOW TO PLAY', cx, h * 0.08, Math.min(w * 0.12, 48), '#ffd23f', -0.03);
       // branch ladder: green-moss on the left, purple-moss on the right, scrolling as the lizards climb
       const ladder = (scroll) => { for (let i = -1; i < 6; i++) { const y = base - i * gap + scroll, left = i % 2 === 0;
-        for (const side of [0, 1]) { const x0 = side ? cx + 10 * u : -10, x1 = side ? w + 10 : cx - 10 * u, yy = y + (side ? gap / 2 : 0);
+        for (const side of [0, 1]) { const x0 = side ? cx + 10 * u : -10, x1 = side ? w + 10 : cx - 10 * u, yy = y + (side ? gap / 2 : 0); if (yy < h * 0.15 || yy > h * 0.66) continue;
           branch(g, x0, yy, x1, yy - 6, 14 * u + 4, t); g.beginPath(); g.moveTo(x0 + 10, yy - 7 * u); g.lineTo(x1 - 10, yy - 13 * u); g.lineCap = 'round'; g.strokeStyle = side ? '#a35ee0' : '#6fc23a'; g.lineWidth = 6 * u + 2; g.stroke(); } } };
       const tongueLine = (x0, y0, x1, y1, q) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q); g.lineCap = 'round'; g.strokeStyle = OL; g.lineWidth = 10; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 6; g.stroke(); };
       const gx = cx - 95 * u, px = cx + 95 * u;
@@ -482,7 +482,7 @@ window.UI = (() => {
         if (k < 0.85) tongueLine(gx + s * 0.3, cy - s * 0.1, gx + 20 * u, base - gap + scroll - 8, k < 0.35 ? shoot : 1 - pull);
         cham(g, gx, cy, s, 0, { dir: 1, mood: pull > 0 && pull < 1 ? 'win' : 'home', t });
         cham(g, px, base + gap / 2 - s * 0.32, s * 0.9, 1, { dir: -1, mood: 'home', t: t + 1 });
-        const tp = (t * 2) % 1; flat(g, cx, h * 0.7, (14 + tp * 16) * u + 6, (14 + tp * 16) * u + 6, `rgba(255,255,255,${0.7 - tp * 0.6})`); label(g, 'tap!', cx, h * 0.7, 20 * u + 6, '#fff8e0');
+        const tp = (t * 2) % 1; flat(g, cx, h * 0.6, (14 + tp * 16) * u + 6, (14 + tp * 16) * u + 6, `rgba(255,255,255,${0.7 - tp * 0.6})`); label(g, 'tap!', cx, h * 0.6, 20 * u + 6, '#fff8e0');
       } else if (step === 1) {
         // purple is stuck at a gap: TONGUE TWIST, its tongue grabs green above and green hauls it up (piggyback)
         ladder(0);
@@ -491,9 +491,9 @@ window.UI = (() => {
         cham(g, gx, gy, s, 0, { dir: 1, mood: 'home', t });
         if (k < 0.9) tongueLine(pxx - s * 0.3, pyy - s * 0.1, gx, gy, k < 0.4 ? shoot : 1);
         cham(g, pxx, pyy, s * 0.9, 1, { dir: -1, mood: haul > 0.05 ? 'win' : 'home', t: t + 1 });
-        g.save(); g.translate(cx, h * 0.7); const sq = k < 0.15 ? 0.9 : 1; g.scale(1 / sq, sq); g.beginPath(); g.roundRect(-110 * u - 10, -22 * u - 6, 220 * u + 20, 44 * u + 12, 999);
+        g.save(); g.translate(cx, h * 0.6); const sq = k < 0.15 ? 0.9 : 1; g.scale(1 / sq, sq); g.beginPath(); g.roundRect(-110 * u - 10, -22 * u - 6, 220 * u + 20, 44 * u + 12, 999);
         const bgr = g.createLinearGradient(0, -24, 0, 24); bgr.addColorStop(0, '#ffd84a'); bgr.addColorStop(1, '#f07a12'); g.fillStyle = bgr; g.fill(); g.lineWidth = 3; g.strokeStyle = OL; g.stroke(); g.restore();
-        title(g, 'TONGUE TWIST', cx, h * 0.7, 22 * u + 6, '#ffffff', 0);
+        title(g, 'TONGUE TWIST', cx, h * 0.6, 22 * u + 6, '#ffffff', 0);
       } else {
         // take turns: they leapfrog, a bird swoops by, then burst into the sky
         const burst = sm((k - 0.72) / 0.2);
