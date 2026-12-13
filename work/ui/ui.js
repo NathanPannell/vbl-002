@@ -293,7 +293,7 @@ window.UI = (() => {
     else if (cyc < 3.2) { for (let j = 0; j < 5; j++) sparkle(g, bxp + Math.cos(j * 1.3) * 18, byp + Math.sin(j * 1.3) * 18, 6, 1 - (cyc - 2.85) / 0.35); }
     if (cyc > 3.3 && cyc < 3.9) label(g, pal2 ? 'boost!' : 'gulp!', ax + s * 0.5, ay - s * 0.6, 18 * u + 6, '#fff3b0');
     // P1 / P2 tags under them
-    tag(g, 'P1', ax, ay + s * 0.42, colOf(pk), u); tag(g, 'P2', bxx, byy + s * 0.42, colOf(ok), u);
+    tag(g, 'P1', ax, ay + s * 0.62, colOf(pk), u); tag(g, 'P2', bxx, byy + s * 0.62, colOf(ok), u);
   }
   // logo: TONGUE (pink) over TWISTER (purple), two tongue ribbons twisting round each other between and through the words
   function ribbon(g, x0, x1, y, amp, ph, w, colA, colB, t, front) {

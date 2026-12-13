@@ -860,7 +860,7 @@ const GAME = {
     for(const l of this.leaves){ if(!vis(l, l.y)) continue; const kd = l.goal ? 'goal' : l.trap ? 'trap' : 'anchor', g = this.obj3(l, kd); g.visible = true; g.position.set(l.x*S3, l.y*S3, 0);
       if(l.sun){ const sb = l.sbm || (l.sbm = this.obj3({}, 'sunbeam')); sb.visible = true; sb.position.set(l.x*S3, l.y*S3, 0); const occ = players.some(p => p.att === l);
         if(sb.userData.asset) asset('WORLD', 'pose', sb, 'sunbeam', { t: tt, occupied: occ }); else sb.material.opacity = (occ ? 0.45 : 0.28) + Math.sin(tt*3)*0.05; }
-      if(!l.goal && !l.br){ const T3 = this.T3, ax = l.x*S3, ay = l.y*S3, bx = Math.max(-3.6, Math.min(3.6, ax))*0.85, bz = -7.3 + Math.sqrt(4.8*4.8 - bx*bx) - 0.4,
+      if(!l.goal && !l.br && !(window.WORLD && WORLD.branchy)){ const T3 = this.T3, ax = l.x*S3, ay = l.y*S3, bx = Math.max(-3.6, Math.min(3.6, ax))*0.85, bz = -7.3 + Math.sqrt(4.8*4.8 - bx*bx) - 0.4,
           a = new T3.Vector3(bx, ay - 1.4, bz), b = new T3.Vector3(ax, ay - 0.2, 0), d = b.clone().sub(a), len = d.length();
         const br = new T3.Mesh(this.geo.limb || (this.geo.limb = new T3.CylinderGeometry(0.45, 1, 1, 10).translate(0, 0.5, 0)), this.mat.trunk); br.position.copy(a); br.quaternion.setFromUnitVectors(new T3.Vector3(0, 1, 0), d.normalize()); br.scale.set(0.5, len, 0.5);
         br.castShadow = true; W3.add(br); this.objs3.push(br); l.br = br; }
