@@ -681,15 +681,15 @@ const GAME = {
   },
   die(p, cause){
     if(p.deadT > 0 || p.inv > 0) return;
-    p.lives--; p.cause = cause; p.deadT = 1.4; p.att = null; p.hold = false; p.chain = 0;
+    p.lives--; p.cause = cause; p.deadY = Math.max(p.y, this.cam); p.deadT = 1.4; p.att = null; p.hold = false; p.chain = 0;
     const [sx, sy] = this.toScreen(p.x, Math.max(p.y, this.cam + 6));
     burst(sx, sy, THEME.danger, 24, 1.3); shake = 10; buzz([60, 40, 90]); sfx.boom();
     this.death = { cause, lives: p.lives, t }; window.__game.death = this.death; this.popT = 1.4;
     if(p.lives <= 0) this.finish(false, 'out');
   },
   respawn(p){
-    let back = p.hist.length ? p.hist[0] : { x: 0, y: 4 };
-    let best = null; for(const l of this.leaves) if(!l.trap && l.y <= back.y + 6 && (!best || l.y > best.y)) best = l;
+    const back = (p.deadY || 4) - 25;                      // ~3 s of climbing back down the tree
+    let best = null; for(const l of this.leaves) if(!l.trap && l.y <= back && (!best || l.y > best.y)) best = l;
     if(!best){ p.x = 0; p.y = 4; p.ground = true; p.att = null; this.cam = 0; }
     else { p.att = best; p.L = 8; p.x = best.x; p.y = best.y - 8; this.cam = Math.max(0, best.y - this.viewH()*0.45); }
     p.vx = 0; p.vy = 0; p.inv = 1.5; p.hist = [];

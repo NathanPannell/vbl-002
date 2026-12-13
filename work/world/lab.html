@@ -1,0 +1,23 @@
+<!doctype html><html><body style="margin:0;background:#222;display:flex;gap:8px;flex-wrap:wrap">
+<script src="world.js"></script>
+<script>
+const W=390,H=844,frames=[];
+for(let z=0;z<3;z++){const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.style.width=W+'px';document.body.appendChild(cv);frames.push([cv,z]);}
+window.innerWidth=W;
+function draw(t){
+ for(const [cv,z] of frames){ window.ctx=cv.getContext('2d'); ctx.setTransform(1,0,0,1,0,0);
+  WORLD.backdrop(z*400+t*5, z, t);
+  const U=Math.min(W/80,H/100);
+  WORLD.branch(30,700,180,680,6*U);
+  for(let i=0;i<6;i++) WORLD.leaf(60+i*55, 120+ (i%2)*60 + z*10, 6*U, {t, grabbed:i==2});
+  WORLD.bird(120,320,10*U,{t,dir:1}); WORLD.bird(290,320,10*U,{t,dir:-1});
+  WORLD.trap(100,480,10*U,{t,open:true}); WORLD.trap(280,480,10*U,{t,open:false});
+  WORLD.bug(200,600,4*U,{t});
+  if(z==2) WORLD.flower(195,760,24*U,{t});
+  // ghost check
+  ctx.globalAlpha=0.45; WORLD.leaf(330,700,6*U,{t}); if(ctx.globalAlpha!==0.45) document.title='ALPHA LEAK'; ctx.globalAlpha=1;
+ }
+ requestAnimationFrame(x=>draw(x/1000));
+}
+draw(0);
+</script></body></html>
