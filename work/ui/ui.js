@@ -53,7 +53,7 @@ window.UI = (() => {
   function frame(now) {
     requestAnimationFrame(frame);
     const t = now / 1000;
-    try { draw(t); } catch (e) { if (!frame.warned) { frame.warned = 1; console.warn('UI draw', e); } }
+    try { draw(t); } catch (e) { if (!frame.warned) { frame.warned = 1; window.__uiErr = String(e && e.stack); console.warn('UI draw', e); } }
   }
   function draw(t) {
     const s = screenState();

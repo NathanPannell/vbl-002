@@ -216,6 +216,7 @@ const THEME = {
   // 'candy' (glossy 2D, Royal Match) | 'toy' (3D, Brawl Stars) | 'material' (MAT pack) | 'dusk' (silhouettes + parallax, Alto's) | 'cozy' (warm, light)
   // ?look=dusk previews one. Anything set in THEME itself wins over the look: bg, accent, danger, players, hintCol, sky, ground, layers, light, ui, polish.
   look: 'candy',
+  customUI: true,                                           // ui.js + ui.css (orchestrator) own home, death cards, WIN/LOSE
 };
 const LOOKS = {
   candy:    { ui: 'arcade', bg: '#2b1d5c', accent: '#ffd34d', danger: '#ff5a6e', players: ['#77ccff', '#ff8ad8', '#7fffb0', '#ffb347'], hintCol: '#cfe',
@@ -654,7 +655,7 @@ const GAME = {
     for(let by = T.Z1 + 20; by < T.Z2; by += 34 + rng()*14) this.birds.push({ y: by, sp: 0.9 + rng()*0.7, ph: rng()*6.28, amp: 20 + rng()*12 });
     for(let gy = 60; gy < T.FINISH - 30; gy += 50 + rng()*25) this.bugs.push({ id: this.bugs.length, x: (rng() - 0.5)*56, y: gy, eaten: false });
   },
-  viewH(){ return W3.ok ? 190 : H / U; },
+  viewH(){ return W3.ok ? 160 : H / U; },
   toScreen(x, y){ return [CX + x*U, H - (y - this.cam)*U]; },
   me(){ return players.find(q => !q.remote && !q.cpu); },
   press(p){ if(p.cpu) p = this.me(); if(!p || p.deadT > 0 || this.over || p.bonkT > 0) return; p.hold = true; },
@@ -668,7 +669,8 @@ const GAME = {
   },
   target(p){
     let best = null;
-    const R = p.ground ? T.REACH*2 : T.REACH;               // from the ground you can always reach a first leaf
+    if(p.ground){ let n = null; for(const l of this.leaves){ if(l.trap || l.y < p.y + 3 || players.some(q => q !== p && q.att === l)) continue; const d = Math.hypot(l.x - p.x, l.y - p.y); if(!n || d < n.d) n = { l, d }; } return n && n.l; }   // first grab: nearest leaf
+    const R = T.REACH;
     for(const l of this.leaves){ const dy = l.y - p.y, dx = l.x - p.x; if(dy < 3 || dx*dx + dy*dy > R*R) continue; if((p.cpu || p.ground) && players.some(q => q !== p && q.att === l)) continue; if(!best || l.y > best.y) best = l; }
     return best;
   },
@@ -754,7 +756,7 @@ const GAME = {
   // ---------- 3D (world3d + clay3d; WORLD/CHAM assets with toy placeholders) ----------
   build3d(){
     const T3 = W3.THREE; this.T3 = T3;
-    W3.cam.follow({ yaw: 0.2, back: 46, height: -2, fov: 50, lag: 5, look: 0 }); W3.cam.target(0, 16, 0, true); W3.fog(45, 140);
+    W3.cam.follow({ yaw: 0.2, back: 38, height: -2, fov: 50, lag: 5, look: 0 }); W3.cam.target(0, 16, 0, true); W3.fog(45, 140);
     const m = c => W3.mat.toy(c);
     this.geo = { ball: new T3.SphereGeometry(1, 20, 14), cyl: new T3.CylinderGeometry(1, 1, 1, 12).translate(0, 0.5, 0), cone: new T3.ConeGeometry(1, 1.4, 10) };
     this.mat = { trunk: m('#8a5a35'), leaf: m('#3fae4f'), trap: m('#b23a6e'), bird: m('#e2463b'), bug: m('#ffd23a'), tongue: m('#ff6fae'), eye: m('#ffffff'), pupil: m('#222222'),
@@ -809,7 +811,7 @@ const GAME = {
       const sp = Math.min(1, Math.hypot(p.vx, p.vy)/60), tongue = l ? { x: (l.x - p.x)*S3, y: (l.y - p.y)*S3, z: -0.4 } : null;
       let drewTongue = false;
       if(g.userData.asset){ drewTongue = asset('CHAM', 'pose', g, { t: tt, state: p.deadT > 0 ? 'dead' : l ? 'swing' : p.ground ? 'idle' : 'fly', dir: p.dir, ang, speed: sp, glow: p.chain >= 3 && !p.ground, cause: p.deadT > 0 ? p.cause : '', tongue }) === true; }
-      else { g.rotation.y = p.dir > 0 ? 0 : Math.PI; g.rotation.z = -ang*p.dir*0.5; const sq = 1 + p.sq*0.3; g.scale.set(sq, 1/sq, 1); }
+      else { g.rotation.y = p.dir > 0 ? 0 : Math.PI; g.rotation.z = -ang*p.dir*0.5; const sq = 1 + p.sq*0.3; g.scale.set(1.5*sq, 1.5/sq, 1.5); }
       if(l && !drewTongue && !hide){ this.v3.set((l.x - p.x)*S3, (l.y - p.y)*S3, -0.4); const len = this.v3.length(); tg.visible = true; tg.position.copy(g.position);
         tg.quaternion.setFromUnitVectors(this.up, this.v3.normalize()); tg.scale.set(0.09, len*Math.min(1, p.tongueT*1.2 + 0.2), 0.09); }
       else tg.visible = false;

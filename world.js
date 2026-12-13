@@ -351,9 +351,13 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
   function mesh(W3, geo, key, col, o) { var m = new W3.THREE.Mesh(geo, mat(W3, key, col, o)); m.frustumCulled = false; return m; }
   function inkd(W3, g, geo, key, col, s) { var a = mesh(W3, geo, key, col); g.add(a);
     var b = mesh(W3, geo, 'ink', '#3a2414', { side: W3.THREE.BackSide }); b.scale.setScalar(s || 1.08); a.add(b); return a; }
+  function haloMat(W3, col, a) { var T = W3.THREE, k = 'halo' + col + a; if (M[k]) return M[k];
+    return M[k] = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uTime: (W3.U && W3.U.uTime) || { value: 0 }, uC: { value: new T.Color(col) }, uA: { value: a } },
+      vertexShader: 'varying vec2 vU; varying float vP; void main(){ vU = uv - 0.5; vP = modelMatrix[3].x * 1.7 + modelMatrix[3].y * 0.9; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 uC; uniform float uA, uTime; varying vec2 vU; varying float vP; void main(){ float d = length(vU) * 2.0; float ring = exp(-pow((d - 0.62) * 6.0, 2.0)); float core = exp(-d * d * 4.0) * 0.5; float pu = 0.75 + 0.25 * sin(uTime * 2.4 + vP); gl_FragColor = vec4(uC, (ring * 0.9 + core) * uA * pu * smoothstep(1.0, 0.85, d)); }' }); }
   function S(W3, r, w, h) { return new W3.THREE.SphereGeometry(r, w || 16, h || 12); }
   function safe(f) { return function () { try { return f.apply(null, arguments); } catch (e) { if (!safe.w) { safe.w = 1; console.warn('WORLD', e); } } }; }
-  function kk(W3) { if (!KK) KK = kit(W3); return KK; }
+  function kk(W3) { if (!KK) { KK = kit(W3); for (var n in KK.mat) { var u = KK.mat[n].uniforms; if (u && u.uNear) { u.uNear.value = 42; u.uFar.value = 170; } } } return KK; }
 
   var build = safe(function (W3, CLAY, o) {
     var k = kk(W3), T = k.T, r = rnd(2024), g = new T.Group(); TOP = (o && o.top) || 104;
@@ -370,7 +374,7 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
     var bank = add(inst(T, k.geo.bank, k.mat.bank, [{ x: 0, y: -0.5, z: -30, sx: 300, sy: 1, sz: 140 }]));
     var trunks = [], cards = [], ferns = [], vines = [], shafts = [], limbs = [], roots = [];
     // main trunk (the climb), behind the play plane
-    var tw = 8.6; trunks.push({ x: 0, y: -0.4, z: -tw - 1.2, sx: tw / 0.42 * 0.98, sy: TOP + 6, sz: tw / 0.42 * 0.98, col: new T.Color(PAL.trunk) });
+    var tw = 4.8; trunks.push({ x: 0, y: -0.4, z: -tw - 2.5, sx: tw / 0.42 * 0.98, sy: TOP + 6, sz: tw / 0.42 * 0.98, col: new T.Color(PAL.trunk).multiplyScalar(0.74) });
     // side + far trees
     for (var s = -1; s <= 1; s += 2) for (i = 0; i < 9; i++) { var far = i > 3, x = s * (far ? 24 + r() * 40 : 15 + r() * 8), z = far ? -30 - r() * 50 : -8 - r() * 12, w = (far ? 2.5 : 2) + r() * 1.5;
       trunks.push({ x: x, y: -0.5, z: z, sx: w, sy: TOP + 12, sz: w, ry: r() * 6, col: new T.Color(far ? PAL.trunkFar : (r() < 0.5 ? PAL.trunk : PAL.trunk2)) });
@@ -389,11 +393,24 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
       clump(T, r, cards, cx, cy, -2 - r() * 8, 3.5, 2.2, 2.8, 20, 2, 3.2); }
     for (i = 0; i < 12; i++) clump(T, r, cards, (r() - 0.5) * 26, TOP - 4 + r() * 6, -6 - r() * 6, 4, 2, 3, 18, 2.2, 3.4);   // canopy roof behind the top
     for (i = 0; i < 16; i++) { s = i % 2 ? 1 : -1; ferns.push({ x: s * (5 + r() * 18), y: 0.1, z: -2 - r() * 14, sx: 1.5 + r(), sy: 1.4 + r(), sz: 1.5 + r(), ry: r() * 6, col: new T.Color(PAL.fern).multiplyScalar(0.85 + r() * 0.3) }); }
-    for (i = 0; i < 8; i++) { var a = i / 8 * Math.PI - Math.PI; roots.push({ x: Math.cos(a) * 2, y: -0.3, z: -tw - 1.2 - Math.sin(a) * 2, sx: 6, sy: 2.5, sz: 6, ry: i * 0.8, col: new T.Color(PAL.trunk2) }); }
+    for (i = 0; i < 8; i++) { var a = i / 8 * Math.PI - Math.PI; roots.push({ x: Math.cos(a) * 2, y: -0.3, z: -tw - 2.5 - Math.sin(a) * 2, sx: 4, sy: 1.4, sz: 4, ry: i * 0.8, col: new T.Color(PAL.trunk2) }); }
     for (i = 0; i < 9; i++) { s = i % 2 ? 1 : -1; shafts.push({ x: s * (4 + r() * 10), y: 20 + i * 10, z: -4 - r() * 6, sx: 3 + r() * 3, sy: 30, sz: 1, rx: -0.2, rz: s * (0.3 + r() * 0.2) }); }
-    if (!k.geo.limb) { k.geo.limb = new T.CylinderGeometry(0.45, 0.75, 1, 10, 4, true); k.geo.mainTrunk = new T.CylinderGeometry(0.42, 0.46, 1, 32, 12, true).translate(0, 0.5, 0); }
+    if (!k.geo.limb) { k.geo.limb = new T.CylinderGeometry(0.45, 0.75, 1, 10, 4, true); k.geo.mainTrunk = (function () { var gg = new T.CylinderGeometry(0.42, 0.46, 1, 64, 60, true).translate(0, 0.5, 0), q = gg.attributes.position;
+        for (var j = 0; j < q.count; j++) { var x = q.getX(j), z = q.getZ(j), y = q.getY(j), a = Math.atan2(z, x);
+          var rr = 1 + 0.045 * Math.pow(Math.abs(Math.sin(a * 11 + Math.sin(y * 9) * 0.6)), 0.6) + 0.02 * Math.sin(a * 23 + y * 40) + 0.03 * Math.sin(y * 13 + a * 3);
+          q.setXYZ(j, x * rr, y, z * rr); } gg.computeVertexNormals(); return gg; })();
+      k.mat.mainTrunk = k.solid('#ffffff', { bark: true, rim: 0.8, ao: 0.4, paint: 0.3 }); k.mat.mainTrunk.uniforms.uNear.value = 30; k.mat.mainTrunk.uniforms.uFar.value = 170; }
     var tMain = trunks.shift();
-    add(inked(T, add(inst(T, k.geo.mainTrunk, k.mat.trunk, [tMain])), k.mat.ink));
+    add(inked(T, add(inst(T, k.geo.mainTrunk, k.mat.mainTrunk, [tMain])), k.mat.ink));
+    // knots + stubby side branches poking toward the camera (from the trunk edges, outside the swing lane centre)
+    var knots = [], stubs = [];
+    for (i = 0; i < 18; i++) { var ka = (r() - 0.5) * 1.6, kyy = 3 + r() * (TOP - 6), R0 = tw * 1.0; knots.push({ x: Math.sin(ka) * R0, y: kyy, z: -tw - 2.5 + Math.cos(ka) * R0, sx: 0.5 + r() * 0.4, sy: 0.8 + r() * 0.5, sz: 0.3, ry: ka, col: new T.Color('#4a2818') }); }
+    for (i = 0; i < 7; i++) { s = i % 2 ? 1 : -1; var sa = s * (0.85 + r() * 0.3), syy = 10 + i * 13 + r() * 5, sx0 = Math.sin(sa) * tw, sz0 = -tw - 2.5 + Math.cos(sa) * tw;
+      stubs.push({ x: sx0 + s * 0.6, y: syy, z: sz0 + 0.9, sx: 0.8, sy: 2.6, sz: 0.8, rx: 1.2, rz: -s * 0.5, col: new T.Color(PAL.log) });
+      clump(T, r, cards, sx0 + s * 1.3, syy + 0.6, sz0 + 2.0, 1.1, 0.7, 0.8, 7, 0.9, 1.4); }
+    if (!k.geo.knot) k.geo.knot = new T.SphereGeometry(1, 12, 8);
+    add(inst(T, k.geo.knot, k.mat.trunk, knots));
+    add(inked(T, add(inst(T, k.geo.limb, k.mat.log, stubs)), k.mat.ink));
     add(inked(T, add(inst(T, k.geo.trunk, k.mat.trunk, trunks)), k.mat.ink));
     add(inst(T, k.geo.roots, k.mat.trunk, roots));
     add(inked(T, add(inst(T, k.geo.limb, k.mat.log, limbs)), k.mat.ink));
@@ -414,12 +431,16 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
   });
 
   var anchor = safe(function (W3, CLAY) { kk(W3); var T = W3.THREE, g = new T.Group(), body = new T.Group(); g.add(body);
-    var halo = mesh(W3, new T.CircleGeometry(0.8, 28), 'halo', '#ffe680', { tr: 1, op: 0.5, add: 1 }); halo.position.z = -0.3; g.add(halo);
-    if (!M.leafGeo) { var lg = S(W3, 0.32, 22, 14), p = lg.attributes.position; for (var i = 0; i < p.count; i++) { var x = p.getX(i); if (x > 0) { var f = 1 - 0.75 * Math.pow(x / 0.32, 2); p.setY(i, p.getY(i) * f); p.setZ(i, p.getZ(i) * f); p.setX(i, x * 1.25); } } lg.computeVertexNormals(); M.leafGeo = lg; }
-    var lf = inkd(W3, body, M.leafGeo, 'anchor', '#7fdc3e', 1.1); lf.scale.set(1.1, 0.95, 0.5); body.rotation.z = 0.55;
-    var gl = mesh(W3, S(W3, 0.08, 10, 8), 'gloss', '#ffffff', { tr: 1, op: 0.85 }); gl.position.set(-0.08, 0.13, 0.15); gl.scale.set(1.8, 0.6, 0.4); body.add(gl);
-    var rib = mesh(W3, new T.BoxGeometry(0.62, 0.035, 0.02), 'rib', '#f0ffb0', { tr: 1, op: 0.9 }); rib.position.set(0.04, 0, 0.165); body.add(rib);
-    var st = mesh(W3, new T.CylinderGeometry(0.03, 0.04, 0.3, 5), 'stem', '#4f7a30'); st.position.set(-0.45, 0, 0); st.rotation.z = Math.PI / 2; body.add(st);
+    var halo = new T.Mesh(M.hq || (M.hq = new T.PlaneGeometry(1.7, 1.7)), haloMat(W3, '#ffc86a', 0.8)); halo.position.z = -0.15; halo.frustumCulled = false; halo.renderOrder = 4; g.add(halo);
+    if (!M.leafGeo) { var lg = S(W3, 0.32, 28, 18), p = lg.attributes.position; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        if (x > 0) { var f = 1 - 0.8 * Math.pow(x / 0.32, 2); y *= f; z *= f; x *= 1.3; } else x *= 1.05;
+        z = z * 0.42 + 0.9 * y * y - 0.25 * x * x;                    // cupped toward the camera, curled tip
+        z -= 0.03 * Math.exp(-y * y * 300);                          // midrib groove
+        p.setXYZ(i, x, y, z); } lg.computeVertexNormals(); M.leafGeo = lg; }
+    var lf = inkd(W3, body, M.leafGeo, 'anchor', '#86e04a', 1.09); lf.scale.set(1.1, 1.0, 1.0); body.scale.setScalar(1.35); body.rotation.z = 0.55;
+    var gl = mesh(W3, S(W3, 0.08, 10, 8), 'gloss', '#ffffff', { tr: 1, op: 0.85 }); gl.position.set(-0.1, 0.12, 0.13); gl.scale.set(1.7, 0.55, 0.35); body.add(gl);
+    var rib = mesh(W3, new T.BoxGeometry(0.6, 0.03, 0.02), 'rib', '#4f8f36', { tr: 1, op: 0.8 }); rib.position.set(0.04, 0, 0.06); body.add(rib);
+    var st = inkd(W3, body, new T.CylinderGeometry(0.035, 0.05, 0.26, 6), 'stem', '#6a4a2a', 1.25); st.position.set(-0.45, 0, 0); st.rotation.z = Math.PI / 2; var kn = inkd(W3, body, S(W3, 0.07, 10, 8), 'knob', '#8a5a34', 1.2); kn.position.set(-0.58, 0, 0);
     g.userData.w = { body: body, halo: halo }; return g; });
 
   var bird = safe(function (W3, CLAY) { kk(W3); return hzBird(W3, CLAY); });
@@ -453,7 +474,7 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
     if (kind === 'bird') { if (g.userData.hz) { poseBird(g, { t: t }); g.mesh.rotation.y = (+o.dir || 1) < 0 ? -1.1 : 1.1; } return; }
     var w = g.userData.w; if (!w) return;
     if (kind === 'anchor') { var q = o.grabbed ? 0.1 * Math.sin(t * 18) : 0; w.body.position.y = Math.sin(t * 2.2 + ph) * 0.05;
-      w.body.scale.set(o.grabbed ? 1.18 + q : 1, o.grabbed ? 0.82 - q : 1, 1); w.halo.scale.setScalar(o.grabbed ? 1.5 : 1 + 0.15 * Math.sin(t * 3 + ph)); }
+      var B = 1.35; w.body.scale.set(B * (o.grabbed ? 1.18 + q : 1), B * (o.grabbed ? 0.82 - q : 1), B); w.halo.scale.setScalar(o.grabbed ? 1.5 : 1 + 0.15 * Math.sin(t * 3 + ph)); }
     else if (kind === 'trap') { var open = o.open === undefined ? true : !!o.open; w.k += ((open ? 1 : 0) - w.k) * (open ? 0.06 : 0.5);
       var a = w.k * (0.8 + 0.07 * Math.sin(t * 3)); w.ju.rotation.x = -a; w.jl.rotation.x = a * 0.45; w.h.rotation.z = Math.sin(t * 1.3 + ph) * 0.08; w.dr.visible = w.k > 0.5; w.dr.position.y = -0.2 - ((t * 0.8) % 1) * 0.3; }
     else if (kind === 'bug') { var s = Math.abs(Math.sin(t * 40)); w.wl.scale.y = 0.3 + 0.5 * s; w.wr.scale.y = 0.3 + 0.5 * s; w.b.position.y = Math.sin(t * 3 + ph) * 0.1; w.halo.scale.setScalar(0.85 + 0.25 * Math.sin(t * 5 + ph)); }
