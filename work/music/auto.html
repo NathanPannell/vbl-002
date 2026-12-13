@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><body><script>
+var AC = new AudioContext(); let state = 'title', muted = false; const players = [{ maxY: 4 }]; const T = { FINISH: 520 }; const GAME = { left: 60 };
+const log = s => fetch('/log', { method: 'POST', body: s });
+</script><script src="music.js"></script><script>
+(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const out = [];
+  await w(400); out.push('title: ' + MUSIC._where());
+  state = 'play'; await w(5000); out.push('play: ' + MUSIC._where() + ' ac=' + AC.state);
+  players[0].maxY = 400; await w(400); GAME.left = 10; await w(400);
+  MUSIC.sfx('fling'); MUSIC.sfx('bonk');
+  state = 'over'; await w(400); out.push('over ok');
+  await log(out.join('\n')); fetch('/done', { method: 'POST' }); })();
+</script>

@@ -11,6 +11,6 @@ const pl = [{ k: +(q.get('k')||0), maxY: 412, lives: 2 }]; if (q.get('two')) pl.
 window.__game = { state: S === 'death' ? 'play' : S, players: pl, t: 3, result: { win: q.get('win') === '1', why: q.get('why') || 'sky', me: 412, them: 380 } };
 document.getElementById('play').textContent = S === 'over' ? 'Play again' : 'Play';
 if (S !== 'title' && S !== 'over') document.getElementById('scr').hidden = true;
-if (S === 'death') setTimeout(() => { __game.death = { cause: q.get('cause') || 'fall', lives: +(q.get('lives') ?? 2), t: 3 }; }, 3000);
+if (S === 'death') setTimeout(() => { __game.death = { cause: q.get('cause') || 'fall', lives: +(q.get('lives') ?? 2), t: 3 }; }, 3150);
 </script>
 <script src="ui.js"></script></body></html>

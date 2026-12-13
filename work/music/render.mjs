@@ -10,7 +10,7 @@ const srv = http.createServer((req, res) => {
     if(u.pathname === '/log') console.log(b.toString());
     if(u.pathname === '/done'){ done = true; try { chrome.kill(); } catch {} srv.close(); process.exit(0); }
     res.end('ok'); }); return; }
-  const f = u.pathname === '/' ? path.join(here, 'render.html') : path.join(here, u.pathname.slice(1));
+  const f = u.pathname === '/' ? path.join(here, process.env.PAGE || 'render.html') : path.join(here, u.pathname.slice(1));
   if(!fs.existsSync(f)){ res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': f.endsWith('.js') ? 'text/javascript' : 'text/html', 'cache-control': 'no-store' }); res.end(fs.readFileSync(f));
 });
