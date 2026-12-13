@@ -527,6 +527,7 @@
     // rest: hide tongue + fx + dizzy
     for (var h = 0; h < NG; h++) setB(ch, 'tg' + h, [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]);
     setB(ch, 'tip', [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]);
+    ['lidA', 'lidB', 'dzA', 'dzB', 'fx'].forEach(function (n) { setB(ch, n, [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]); });
     return grp;
   }
   function hull(ch, T, CLAY) {
@@ -625,7 +626,8 @@
     if (load > 0.3 && st !== 'dead') P('eyB', { rot: [-Math.sin(phi) * 0.38, Math.cos(phi) * 0.32, 0], k: 700, z: 0.5 }); else P('eyB', { rot: [-Math.sin(wa) * 0.42, Math.cos(wa) * 0.42, 0], k: 700, z: 0.5 });
     var blink = ((t + g.userData.k * 1.3) % 3.3) < 0.12 ? 1 : 0;
     var lv = dz ? 0.001 : Math.max(blink, lid > 0 ? lid : 0.02);
-    P('lidA', { scl: [1, lv, 1], k: 900, z: 0.7 }); P('lidB', { scl: [1, Math.max(lv, blink), 1], k: 900, z: 0.7 });
+    var lvB = Math.max(lv, blink), wa1 = lv > 0.06 ? 1 : 0.001, wb1 = lvB > 0.06 ? 1 : 0.001;
+    P('lidA', { scl: [wa1, lv > 0.06 ? lv : 0.001, wa1], k: 900, z: 0.7 }); P('lidB', { scl: [wb1, lvB > 0.06 ? lvB : 0.001, wb1], k: 900, z: 0.7 });
     if (dz) { setB(ch, 'dzA', [0, 0, -t * 9], [1, 1, 1], [0, 0, 0]); setB(ch, 'dzB', [0, 0, t * 9], [1, 1, 1], [0, 0, 0]); }
     else { setB(ch, 'dzA', [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]); setB(ch, 'dzB', [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]); }
     // tongue

@@ -62,7 +62,7 @@ window.UI = (() => {
     gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H); R3.used = false;
     const home = s === 'title';
     if (colsEl) colsEl.hidden = !home; if (howEl) howEl.hidden = !home;
-    if (home) { syncColsLazy(t); homeScene(gb, t); }
+    if (home) { syncColsLazy(t); placeHome(); homeScene(gb, t); }
     else if (s === 'over') overScene(gb, t, t - sT0);
     render3d();
     // death cards
@@ -70,6 +70,10 @@ window.UI = (() => {
     if (d && d !== deathRef) { deathRef = d; if (s === 'play') deathT0 = t; }
     if (s === 'play' && t - deathT0 < 1.5 && deathRef) deathCard(gf, deathRef, t - deathT0, t);
   }
+  // keep the colour row and how-to line just above the buttons, whatever the viewport; tell the scene how much room is left
+  let homeTop = 0, placeN = 0;
+  function placeHome() { if (placeN++ % 8) return; try { let top = innerHeight; for (const el of document.querySelectorAll('#play, #modes button')) { if (el.hidden || !el.offsetParent) continue; const r = el.getBoundingClientRect(); if (r.height > 4 && r.top > innerHeight * 0.3) top = Math.min(top, r.top); } if (top >= innerHeight) top = innerHeight * 0.8;
+    homeTop = top; if (colsEl) colsEl.style.bottom = Math.round(innerHeight - top + 12) + 'px'; if (howEl) howEl.style.bottom = Math.round(innerHeight - top + 66) + 'px'; } catch (e) {} }
   let colSyncAt = 0; function syncColsLazy(t) { if (t - colSyncAt > 1) { colSyncAt = t; syncCols(); } }
 
   // ---------- drawing helpers ----------
@@ -252,7 +256,7 @@ window.UI = (() => {
     const ty = Math.max(86, H * 0.125);
     twistTitle(g, cx, ty, u, t);
     // stage: a branch across with two chameleons
-    const stY = H * 0.47, bw = 22 * u + 4, x0 = -20, x1 = W + 20, y0 = stY + 10 * u, y1 = stY - 18 * u;
+    const lb = Math.max(86, H * 0.125) + 130 * u, hb = (homeTop || H * 0.8) - 100, stY = Math.max(lb + 60 * u, Math.min(H * 0.5, (lb + hb) / 2 + 30 * u)), bw = 22 * u + 4, x0 = -20, x1 = W + 20, y0 = stY + 10 * u, y1 = stY - 18 * u;
     // leaves on the branch (behind)
     for (let i = 0; i < 7; i++) { const lx = (i + 0.3) / 7 * W, ly = by(x0, y0, x1, y1, bw, lx); leafShape(g, lx, ly + 4, (i % 2 ? 0.7 : 2.4) + Math.sin(t * 1.7 + i) * 0.05, 30 * u + 8, [LEAF[0], LEAF[1], LEAF[2]], 2.4); }
     branch(g, x0, y0, x1, y1, bw, t);
@@ -296,7 +300,7 @@ window.UI = (() => {
     }
   }
   function twistTitle(g, cx, ty, u, t) {
-    const x0 = cx - W * 0.44, x1 = cx + W * 0.44, ry = ty + 46 * u + 4, amp = 16 * u + 2, w = 11 * u + 3;
+    const hw = Math.min(W * 0.44, 210 * u + 30), x0 = cx - hw, x1 = cx + hw, ry = ty + 46 * u + 4, amp = 16 * u + 2, w = 11 * u + 3;
     // back halves of both tongues
     ribbon(g, x0, x1, ry, amp, 0, w, '#ff6fae', '#ffd0e4', t, false);
     ribbon(g, x0, x1, ry, amp, Math.PI, w, '#a35ee0', '#e2c4ff', t, false);
