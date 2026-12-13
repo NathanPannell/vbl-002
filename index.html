@@ -930,7 +930,7 @@ Object.assign(T, { RUNG: 17, REACH: 26, ZIP: 120, TRAP_ON: 1.0, TRAP_OFF: 1.5, F
 Object.assign(GAME, {
   init(){
     if(this.objs3) for(const m of this.objs3) W3.remove(m); this.objs3 = [];
-    const ks = this.pickKs(); if(modeDef().remote && NET.peer && NET.peer.k !== undefined && +NET.peer.k !== ks[0]) ks[1] = +NET.peer.k; players.forEach((p, i) => { p.k = ks[i] ?? i; p.col = this.colOf(p.k); });
+    const online = !!modeDef().remote, ks = online ? (NET.guest ? [1, 0] : [0, 1]) : this.pickKs(); players.forEach((p, i) => { p.k = ks[i] ?? i; p.col = this.colOf(p.k); });
     if(this.built && this.chK !== ks.join()) this.mkCh(ks);
     this.left = ROUND; this.el = 0; this.cam = 0; this.over = null; this.water = -60; this.skyT = 0; window.__game.result = null; window.__game.death = null;
     if(AC && !this.musInit){ this.musInit = true; asset('MUSIC', 'init', AC, AC.destination, { muted }); }
@@ -944,7 +944,7 @@ Object.assign(GAME, {
       this.leaves.push(l); this.lad[s].push(l); }
     this.leaves.push({ x: 0, y: T.FINISH + 3, goal: true, side: 0 });
     for(let by = 120; by < T.FINISH - 40; by += 70 + rng()*40) this.birds.push({ y: by + T.RUNG*0.5, sp: 0.7 + rng()*0.5, ph: rng()*6.28, amp: 40 });
-    players.forEach((p, i) => { p.side = i ? 1 : -1; p.x = p.side*10; p.y = 4; p.on = null; p.att = null; p.ph = ''; p.rideOn = null; p.ground = true; p.out = false; p.deadT = 0; p.dir = -p.side; p.vx = p.vy = 0; p.stunT = 0; p.sta = 1; p.fruit = 0; p.score = 0; });
+    players.forEach((p, i) => { p.side = (i ? 1 : -1)*(online && NET.guest ? -1 : 1); p.x = p.side*10; p.y = 4; p.on = null; p.att = null; p.ph = ''; p.rideOn = null; p.ground = true; p.out = false; p.deadT = 0; p.dir = -p.side; p.vx = p.vy = 0; p.stunT = 0; p.sta = 1; p.fruit = 0; p.score = 0; });
     const y0 = +tune.get('y'); if(y0 > 0){ for(const p of players){ const l = this.lad[p.side].find(l => l.y >= y0*5) || this.lad[p.side][0]; this.sit(p, l); } this.water = y0*5 - 60; }
   },
   sit(p, l){ p.on = l; p.att = null; p.ph = ''; p.ground = false; p.x = l.x; p.y = l.y + 1.2; p.vx = p.vy = 0; p.dir = -Math.sign(l.x) || p.dir; },
@@ -1167,7 +1167,7 @@ const NET = {
   link(){ return location.origin + '/?join=' + this.room; },
   timer: setInterval(() => { try { NET.post(); } catch {} }, 250),
   open(room, again){
-    this.guest = !!room; this.room = room || this.code(); this.startAt = 0; this.peer = null; this.joined = false; this.fails = 0; inputLock = true;
+    this.guest = room ? (again ? !!this.guest : true) : false; this.room = room || this.code(); this.startAt = 0; this.peer = null; this.joined = false; this.fails = 0; inputLock = true;
     if(!this.el){ this.el = document.createElement('div'); this.el.id = 'lobby'; document.body.appendChild(this.el);
       this.el.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,40,20,.88);color:#fff;font:800 18px Nunito,system-ui,sans-serif;text-align:center;padding:20px'; }
     this.el.hidden = false; this.el.style.display = 'flex';
