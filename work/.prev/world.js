@@ -382,7 +382,7 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
         clump(T, r, cards, x + s * 1.5, yy, z - 1, 3.2, 2, 2.6, yy > 70 ? 12 : 6, 2.0, 3.0); } }
     // branch zone: mossy limbs reaching out from the trunk with leafy tips and hanging vines
     for (i = 0; i < 10; i++) { s = i % 2 ? 1 : -1; var ly = 34 + i * 3.6 + r() * 2, len = 10 + r() * 6, ang = s * (0.25 + r() * 0.2);
-      limbs.push({ x: s * (tw * 0.6 + len / 2 * Math.cos(ang)), y: ly + len / 2 * Math.sin(Math.abs(ang)), z: -3.5, sx: 1, sy: len, sz: 1, rz: -s * (Math.PI / 2 - Math.abs(ang)), col: new T.Color(PAL.log) });
+      limbs.push({ x: s * (tw * 0.6 + len / 2 * Math.cos(ang)), y: ly + len / 2 * Math.sin(Math.abs(ang)), z: -3.5, sx: 0.55, sy: len, sz: 0.55, rz: -s * (Math.PI / 2 - Math.abs(ang)), col: new T.Color(PAL.log) });
       var ex = s * (tw * 0.6 + len * Math.cos(ang)), ey = ly + len * Math.sin(Math.abs(ang));
       clump(T, r, cards, ex + s * 1.5, ey + 0.5, -4, 2, 1.2, 1.6, 8, 1.4, 2.2);
       vines.push({ x: ex * 0.8, y: ey, z: -3, sx: 1, sy: 5 + r() * 6, sz: 1, col: '#ffffff' }); }

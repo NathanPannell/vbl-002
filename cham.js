@@ -617,6 +617,15 @@
       if (glance > 0.2) { la = [1, 0.15]; } }
     if (mood === 'home') P('skull', { rot: [0.35 * Math.sin(t * 1.3) + 0.25 * glance, 0.3 * Math.sin(t * 0.6) * (1 - glance), 0.18 * Math.sin(t * 0.9) + 0.2 * glance], k: 160, z: 0.35 });
     else if (mood !== 'lose') P('skull', { rot: [st === 'idle' ? 0.12 * Math.sin(t * 0.7) : 0, st === 'idle' ? 0.35 * Math.sin(t * 0.55 + 1) : 0, st === 'swing' ? 0.15 + 0.1 * Math.sin(t * 3) : st === 'fly' ? -0.15 : 0.1 * Math.sin(t * 1.1)], k: 140, z: 0.4 });
+    if (s.carry === 'bottom' && st !== 'dead') { // the hauler: straining, legs pumping, eyes up at the anchor
+      var pm = Math.sin(t * 12);
+      P('torso', { rot: [0, 0, rot + 0.04 * Math.sin(t * 40)], scl: [1.08, 0.9 + 0.04 * pm, 1.06], k: 320, z: 0.45 });
+      legs = { lFN: 0.8 * pm, lFF: -0.8 * pm, lBN: -0.8 * pm, lBF: 0.8 * pm }; lk = 500; jaw = 0.02; la = A ? [A[0], A[1]] : [0.2, 1]; curl = 0.7 + 0.1 * pm;
+    } else if (s.carry === 'top' && st !== 'dead') { // the rider: hugging with front legs, grinning, tail wrapped round the buddy
+      var bb = Math.sin(t * 12);
+      P('torso', { rot: [0, 0, rot - 0.15], pos: [0, 0.02 * bb, 0], scl: [1, 1 + 0.03 * bb, 1], k: 300, z: 0.45 });
+      legs = { lFN: -1.25, lFF: -1.15, lBN: 0.9, lBF: 0.8 }; lk = 260; jaw = -0.28; la = [0.5, 0.3]; curl = 1.3;
+    }
     if (load > 0.02 && st !== 'dead') { // slingshot charge: crouch, squash, coil, tremble, eyes locked
       var tr = Math.sin(t * 45) * 0.025 * load;
       P('torso', { rot: [0, 0, rot + tr], pos: [0, -0.1 * load, 0], scl: [1 + 0.22 * load, 1 - 0.3 * load, 1 + 0.18 * load], k: 320, z: 0.5 });

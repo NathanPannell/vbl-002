@@ -374,7 +374,7 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
     var bank = add(inst(T, k.geo.bank, k.mat.bank, [{ x: 0, y: -0.5, z: -30, sx: 300, sy: 1, sz: 140 }]));
     var trunks = [], cards = [], ferns = [], vines = [], shafts = [], limbs = [], roots = [];
     // main trunk (the climb), behind the play plane
-    var tw = 4.8; trunks.push({ x: 0, y: -0.4, z: -tw - 2.5, sx: tw / 0.42 * 0.98, sy: TOP + 6, sz: tw / 0.42 * 0.98, col: new T.Color(PAL.trunk).multiplyScalar(0.74) });
+    var tw = 4.8; TRC.r = tw; TRC.z = -tw - 2.5; trunks.push({ x: 0, y: -0.4, z: -tw - 2.5, sx: tw / 0.42 * 0.98, sy: TOP + 6, sz: tw / 0.42 * 0.98, col: new T.Color(PAL.trunk).multiplyScalar(0.74) });
     // side + far trees
     for (var s = -1; s <= 1; s += 2) for (i = 0; i < 9; i++) { var far = i > 3, x = s * (far ? 24 + r() * 40 : 15 + r() * 8), z = far ? -30 - r() * 50 : -8 - r() * 12, w = (far ? 2.5 : 2) + r() * 1.5;
       trunks.push({ x: x, y: -0.5, z: z, sx: w, sy: TOP + 12, sz: w, ry: r() * 6, col: new T.Color(far ? PAL.trunkFar : (r() < 0.5 ? PAL.trunk : PAL.trunk2)) });
@@ -441,7 +441,30 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
     return g;
   });
 
-  var anchor = safe(function (W3, CLAY) { kk(W3); var T = W3.THREE, g = new T.Group(), body = new T.Group(); g.add(body);
+  // branch that grows out of the trunk to this anchor: thick at the trunk, tapering to the tip; side-coloured moss + blossoms
+  var TRC = { x: 0, z: -7.3, r: 4.8 };
+  function anchorBranch(W3, g) { var T = W3.THREE, k = kk(W3);
+    if (!M.brGeo) { M.brGeo = new T.CylinderGeometry(0.12, 0.42, 1, 10, 3, false).translate(0, 0.5, 0); M.brMat = k.solid(PAL.trunk, { bark: true, rim: 0.9, paint: 0.3, ao: 0 });
+      M.side = [k.solid('#62d24a', { rim: 1.0, paint: 0.15, ao: 0 }), k.solid('#b27cf0', { rim: 1.0, paint: 0.15, ao: 0 })]; M.petal = S(W3, 0.11, 10, 8); M.moss = S(W3, 1, 12, 8); }
+    var piv = new T.Group(); g.add(piv);
+    var b = new T.Mesh(M.brGeo, M.brMat); b.frustumCulled = false; piv.add(b);
+    var bi = new T.Mesh(M.brGeo, mat(W3, 'ink', '#3a2414', { side: T.BackSide })); bi.scale.set(1.18, 1.0, 1.18); bi.frustumCulled = false; b.add(bi);
+    var acc = [];
+    for (var i = 0; i < 3; i++) { var m = new T.Mesh(M.moss, M.side[0]); m.scale.set(0.3, 0.09, 0.3); m.frustumCulled = false; piv.add(m); acc.push(m); m.userData.u = 0.25 + i * 0.22; }
+    var fl = new T.Group(); g.add(fl);
+    for (i = 0; i < 5; i++) { var pa = i / 5 * Math.PI * 2, pt = new T.Mesh(M.petal, M.side[0]); pt.position.set(Math.cos(pa) * 0.42, Math.sin(pa) * 0.42, -0.18); pt.scale.set(1, 1, 0.6); pt.frustumCulled = false; fl.add(pt); acc.push(pt); }
+    var tuft = []; for (i = 0; i < 4; i++) tuft.push({ x: Math.cos(i * 1.7) * 0.4, y: Math.sin(i * 1.7) * 0.35 - 0.05, z: -0.3, sx: 0.8, sy: 0.8, sz: 0.8, rz: i * 1.6, col: new T.Color(TINT[i % 3]) });
+    fl.add(inst(T, k.geo.card, k.mat.card, tuft));
+    return { piv: piv, b: b, acc: acc, key: '' };
+  }
+  function placeBranch(g, A) { var p = g.position, key = (p.x * 10 | 0) + ',' + (p.y * 10 | 0) + ',' + (p.z * 10 | 0); if (A.key === key) return; A.key = key;
+    var T = KK.T, hx = p.x - TRC.x, hz = p.z - TRC.z, hl = Math.hypot(hx, hz) || 1, rr = Math.min(TRC.r * 0.95, hl - 0.6);
+    var ax = TRC.x + hx / hl * rr - p.x, az = TRC.z + hz / hl * rr - p.z, ay = -1.4;   // trunk attach point in local coords, a little below the tip
+    var d = new T.Vector3(-ax, -ay, -az), L = d.length(); d.normalize();
+    A.piv.position.set(ax, ay, az); A.piv.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); A.b.scale.set(1, L, 1);
+    for (var i = 0; i < 3; i++) { var m = A.acc[i]; m.position.set(0, L * m.userData.u, 0); m.scale.set(0.42 - i * 0.08, 0.1, 0.42 - i * 0.08); }
+    var c = M.side[p.x < 0 ? 0 : 1]; for (i = 0; i < A.acc.length; i++) A.acc[i].material = c; }
+  var anchor = safe(function (W3, CLAY) { kk(W3); var T = W3.THREE, g = new T.Group(), body = new T.Group(); g.add(body); g.userData.br = anchorBranch(W3, g);
     var halo = new T.Mesh(M.hq || (M.hq = new T.PlaneGeometry(1.7, 1.7)), haloMat(W3, '#ffc86a', 0.8)); halo.frustumCulled = false; halo.renderOrder = 4; g.add(halo);
     var aim = new T.Mesh(M.hq, haloMat(W3, '#fff4b0', 1.6)); aim.frustumCulled = false; aim.renderOrder = 4; aim.visible = false; g.add(aim);
     if (!M.leafGeo) { var lg = S(W3, 0.32, 28, 18), p = lg.attributes.position; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -485,7 +508,7 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
   var pose = safe(function (g, kind, o) { if (!g || !g.userData) return; o = o || {}; var t = +o.t || 0, ph = g.position.x * 0.7 + g.position.y * 0.3;
     if (kind === 'bird') { if (g.userData.hz) { poseBird(g, { t: t }); g.mesh.rotation.y = (+o.dir || 1) < 0 ? -1.1 : 1.1; } return; }
     var w = g.userData.w; if (!w) return;
-    if (kind === 'anchor') { var q = o.grabbed ? 0.1 * Math.sin(t * 18) : 0; w.body.position.y = Math.sin(t * 2.2 + ph) * 0.05;
+    if (kind === 'anchor') { if (g.userData.br) placeBranch(g, g.userData.br); var q = o.grabbed ? 0.1 * Math.sin(t * 18) : 0; w.body.position.y = Math.sin(t * 2.2 + ph) * 0.05;
       var B = 1.35, ai = !!o.aimed && !o.grabbed; if (ai) { var bo = Math.abs(Math.sin(t * 9)); B *= 1.12 + 0.1 * bo; w.body.position.y += bo * 0.12; } w.body.scale.set(B * (o.grabbed ? 1.18 + q : 1), B * (o.grabbed ? 0.82 - q : 1), B);
       if (w.aim) { w.aim.visible = ai; if (ai) w.aim.scale.setScalar(1.25 + 0.15 * Math.sin(t * 9)); } w.halo.scale.setScalar(o.grabbed ? 1.5 : 1 + 0.15 * Math.sin(t * 3 + ph)); }
     else if (kind === 'trap') { var open = o.open === undefined ? true : !!o.open; w.k += ((open ? 1 : 0) - w.k) * (open ? 0.06 : 0.5);

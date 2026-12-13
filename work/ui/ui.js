@@ -9,7 +9,7 @@ window.UI = (() => {
   const DEFCOLS = ['#58c03a', '#d65fc4', '#ffb11f', '#3fb6e8', '#ff6a4d', '#9a6cf0'];
   const KEY = 'vbl-002.uicol';
   let bg, gb, fx, gf, W = 0, H = 0, lastS = '', sT0 = 0, deathRef = null, deathT0 = -9, pick = 0, pickT = -9, colsEl = null, howEl = null;
-  try { const v = localStorage.getItem(KEY); if (v !== null) pick = Math.max(0, Math.min(5, +v | 0)); } catch (e) {}
+  
 
   const cols = () => (window.CHAM && Array.isArray(CHAM.cols) && CHAM.cols.length >= 2 ? CHAM.cols : DEFCOLS);
   const colOf = k => { const c = cols(); return c[((k | 0) % c.length + c.length) % c.length] || DEFCOLS[0]; };
@@ -40,7 +40,7 @@ window.UI = (() => {
         try { window.dispatchEvent(new CustomEvent('ui:col', { detail: { k: i } })); } catch (e) {} });
       colsEl.appendChild(b); }
     stopEv(colsEl);
-    howEl = document.createElement('div'); howEl.id = 'uiHow'; howEl.hidden = true; howEl.textContent = 'Drag back to aim, let go to fling';
+    howEl = document.createElement('div'); howEl.id = 'uiHow'; howEl.hidden = true; howEl.textContent = 'Tap to climb · TONGUE TWIST to grab your buddy';
     document.body.append(colsEl, howEl); syncCols();
   }
   function syncCols() { if (!colsEl) return; [...colsEl.children].forEach((b, i) => { b.style.setProperty('--c', colOf(i)); b.dataset.on = i === pick ? '1' : ''; b.setAttribute('aria-checked', i === pick ? 'true' : 'false'); }); }
@@ -59,11 +59,11 @@ window.UI = (() => {
   }
   function draw(t) {
     const s = screenState();
-    if (s !== lastS) { lastS = s; sT0 = t; syncCols(); }
+    if (s !== lastS) { if (s === 'play') playT0 = t; if (s === 'over') overAt = t; lastS = s; sT0 = t; syncCols(); }
     if (document.body.dataset.uis !== s) document.body.dataset.uis = s;
     gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H);
     const home = s === 'title';
-    if (colsEl) colsEl.hidden = !home; if (howEl) howEl.hidden = !home;
+    if (colsEl) colsEl.hidden = true; if (howEl) howEl.hidden = !home;
     if (home && !HT.open) { syncColsLazy(t); placeHome(); homeScene(gb, t); }
     else if (s === 'over') overScene(gb, t, t - sT0);
     render3d();
@@ -75,7 +75,7 @@ window.UI = (() => {
   // keep the colour row and how-to line just above the buttons, whatever the viewport; tell the scene how much room is left
   let homeTop = 0, placeN = 0;
   function placeHome() { if (placeN++ % 8) return; try { let top = innerHeight; for (const el of document.querySelectorAll('#play, #modes button')) { if (el.hidden || !el.offsetParent) continue; const r = el.getBoundingClientRect(); if (r.height > 4 && r.top > innerHeight * 0.3) top = Math.min(top, r.top); } if (top >= innerHeight) top = innerHeight * 0.8;
-    homeTop = top; if (colsEl) colsEl.style.bottom = Math.round(innerHeight - top + 40) + 'px'; if (howEl) howEl.style.bottom = Math.round(innerHeight - top + 96) + 'px'; } catch (e) {} }
+    homeTop = top; if (colsEl) colsEl.style.bottom = Math.round(innerHeight - top + 40) + 'px'; if (howEl) howEl.style.bottom = Math.round(innerHeight - top + 30) + 'px'; } catch (e) {} }
   let colSyncAt = 0; function syncColsLazy(t) { if (t - colSyncAt > 1) { colSyncAt = t; syncCols(); } }
 
   // ---------- drawing helpers ----------
@@ -438,7 +438,7 @@ window.UI = (() => {
 
   // ---------- HOW TO PLAY: fullscreen on first launch, "?" on home reopens it ----------
   const HT = { el: null, cv: null, g: null, open: false, t0: 0, step: 0 };
-  const STEPS = ['Drag down and back to aim', 'Let go: your tongue latches and slings you up', 'Grab your friend to leapfrog', 'Grab fruit, dodge birds and traps, beat the water!'];
+  const STEPS = ['Tap to climb your side\'s branches', 'TONGUE TWIST grabs your buddy for a piggyback', 'Wait out birds and flytraps', 'Beat the rising water and burst into the sky together!'];
   function buildHowto() {
     const q = document.createElement('button'); q.id = 'uiQ'; q.type = 'button'; q.textContent = '?'; q.setAttribute('aria-label', 'How to play'); q.hidden = true;
     q.addEventListener('click', () => openHowto()); stopEv(q); document.body.appendChild(q); HT.q = q;
@@ -473,16 +473,21 @@ window.UI = (() => {
         const px = cx - 40 * u, py = cy + 60 * u, pull = sm(Math.min(1, k * 1.6));
         cham(g, px - pull * 14, py + pull * 10, s * (1 + pull * 0.08), pick, { dir: 1, mood: 'home', t, load: pull });
         g.setLineDash([6, 8]); g.lineDashOffset = -t * 30; g.beginPath(); g.moveTo(px + s * 0.4, py - s * 0.1); g.lineTo(leafX, leafY); g.strokeStyle = '#fff8e0'; g.lineWidth = 4; g.stroke(); g.setLineDash([]);
-        const fx = px + 40 * u - pull * 50 * u, fy = py + 100 * u + pull * 60 * u; flat(g, fx, fy, 22 * u + 6, 22 * u + 6, 'rgba(255,255,255,.5)'); g.beginPath(); g.arc(fx, fy, 22 * u + 6, 0, 7); g.strokeStyle = OL; g.lineWidth = 3; g.stroke();
-      } else if (step === 1) {
+        const fx = px + 30 * u, fy = py + 110 * u, tp = (t * 2) % 1; flat(g, fx, fy, (16 + tp * 14) * u + 6, (16 + tp * 14) * u + 6, `rgba(255,255,255,${0.6 - tp * 0.5})`); g.beginPath(); g.arc(fx, fy, 22 * u + 6, 0, 7); g.strokeStyle = OL; g.lineWidth = 3; g.stroke();
+      } else if (step === 1 && false) {
         const q = sm(k), px = cx - 40 * u + (leafX - cx + 30 * u) * q, py = cy + 60 * u + (leafY - cy - 60 * u + 60 * u) * q - Math.sin(q * Math.PI) * 40 * u;
         g.beginPath(); g.moveTo(px + s * 0.3, py - s * 0.1); g.lineTo(leafX, leafY); g.strokeStyle = OL; g.lineWidth = 10; g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 6; g.stroke();
         cham(g, px, py, s, pick, { dir: 1, mood: 'win', t, rot: -0.4 * (1 - q) });
-      } else if (step === 2) {
+      } else if (step === 1) {
         const q = sm(k), ax = cx - 60 * u, ay = cy + 40 * u, bx = cx + 85 * u, byy = cy + 90 * u - q * 230 * u;
         cham(g, ax, ay, s * 0.9, pick, { dir: 1, mood: 'home', t });
         g.beginPath(); g.moveTo(ax + s * 0.35, ay - s * 0.08); g.lineTo(bx - s * 0.2, byy); g.strokeStyle = OL; g.lineWidth = 9; g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 5; g.stroke();
         cham(g, bx, byy, s * 0.9, pick === 1 ? 0 : 1, { dir: -1, mood: 'win', t, rot: q * 0.6 });
+      } else if (step === 2) {
+        const ax = cx - 60 * u, ay = cy + 60 * u, bxp = w * (1.1 - k * 1.3), byp = cy - 60 * u;
+        cham(g, ax, ay, s * 0.9, 0, { dir: 1, mood: 'home', t });
+        g.save(); g.translate(bxp, byp); g.scale(-1, 1); ball(g, 0, 0, 34 * u + 6, 28 * u + 5, ['#ffc58a', '#f2752e', '#b23a1a'], 3); g.beginPath(); g.moveTo(28 * u + 6, -4); g.lineTo(52 * u + 8, 4); g.lineTo(28 * u + 6, 12); g.closePath(); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 3; g.strokeStyle = OL; g.stroke(); flat(g, 12 * u, -8 * u, 6 * u + 2, 6 * u + 2, '#fff'); flat(g, 14 * u, -7 * u, 3 * u + 1, 3 * u + 1, OL); g.restore();
+        label(g, 'wait...', ax, ay - s * 0.7, 22 * u + 6, '#fff3b0');
       } else {
         const wy = h * 0.62 - k * 40 * u; const wg = g.createLinearGradient(0, wy, 0, h); wg.addColorStop(0, 'rgba(80,180,230,.9)'); wg.addColorStop(1, 'rgba(30,90,160,.95)');
         g.fillStyle = wg; g.beginPath(); g.moveTo(0, wy); for (let x = 0; x <= w; x += 20) g.lineTo(x, wy + Math.sin(x / 30 + t * 3) * 5); g.lineTo(w, h); g.lineTo(0, h); g.fill();
@@ -542,6 +547,10 @@ window.UI = (() => {
   // ---------- WIN / LOSE ----------
   const WHY_W = { sky: 'We burst into the sky!', flower: 'We made it to the top!', higher: 'Teamwork to the top!', out: 'One of us made it!' };
   const WHY_L = { sky: 'The water caught us', flower: 'So close to the top', higher: 'The water caught us', out: 'Out of lives' };
+  let playT0 = 0, overAt = 0;
+  function winTime(r) { let sec = null; try { if (r && isFinite(+r.time) && +r.time > 0) sec = +r.time; else if (r && isFinite(+r.t) && +r.t > 0) sec = +r.t; } catch (e) {}
+    if (sec == null && playT0 && overAt > playT0) sec = overAt - playT0; if (sec == null) return ''; if (sec > 1000) sec /= 1000; sec = Math.round(sec);
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   function result() { let r = null; try { r = G().result || null; } catch (e) {} return r; }
   let split3d = false;
   function overScene(g, t, age) {
@@ -568,8 +577,8 @@ window.UI = (() => {
       const why = r && r.why || 'higher';
       if (win) skyScene(g, w, h, t, age, k, u); else jungle(g, t, 0);
       if (win) {
-        title(g, 'WE WIN!', cx, split ? h * 0.2 : h * 0.18, Math.min(w * 0.2, 86 * u), '#ffd23f', -0.05 + Math.sin(t * 2) * 0.02);
-        label(g, WHY_W[why] || WHY_W.higher, cx, (split ? h * 0.2 : h * 0.18) + 58 * u, 20 * u + 4, '#fff8e0', w * 0.86);
+        title(g, winTime(r) || 'WE WIN!', cx, split ? h * 0.2 : h * 0.18, Math.min(w * 0.2, 86 * u), '#ffd23f', -0.05 + Math.sin(t * 2) * 0.02);
+        label(g, winTime(r) ? 'WE WIN! ' + (WHY_W[why] || '') : (WHY_W[why] || WHY_W.higher), cx, (split ? h * 0.2 : h * 0.18) + 58 * u, 20 * u + 4, '#fff8e0', w * 0.86);
         confettiDraw(g, w, h, t, age);
       } else {
         // lose: low branch, sulking chameleon, little rain cloud
@@ -588,7 +597,7 @@ window.UI = (() => {
         label(g, WHY_L[why] || WHY_L.higher, cx, (split ? h * 0.2 : h * 0.18) + 56 * u, 20 * u + 4, '#fff0e0', w * 0.86);
       }
       // heights
-      if (r && typeof r.me === 'number' && !split) {
+      if (false) {
         const yy = h * 0.71, tot = (+r.me || 0) + (+r.them || 0), txt = `Team fruit: ${tot}`;
         label(g, txt, cx, yy, 18 * u + 4, '#fff8e0', w * 0.86);
       } else if (split && p && typeof p.maxY === 'number') label(g, `${Math.floor(p.maxY)} m`, cx, h * 0.84, 22 * u, '#fff8e0');
