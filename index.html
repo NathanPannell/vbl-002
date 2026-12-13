@@ -241,6 +241,7 @@ const LOOKS = {
 // Modes shown on the title screen. Remove 'duo' if it doesn't fit the game.
 const MODES = [
   { id: 'cpu', label: 'Play vs CPU', players: 2, cpu: [1] },
+  { id: 'friend', label: 'Play vs Friend', players: 2, remote: [1], onPick: () => NET.open(), onRestart: () => NET.open() },
 ];
 
 // ---------- canvas + unit ----------
@@ -426,7 +427,6 @@ function kill(p){
 function gameOver(){
   snap = document.createElement('canvas'); snap.width = cv.width; snap.height = cv.height; snap.getContext('2d').drawImage(cv, 0, 0);
   music.stop(); state = 'over'; overT = 0; shareBtn.hidden = false; shareBtn.textContent = players.length > 1 ? 'Share result' : 'Share score';
-  setTimeout(() => { if(state === 'over' && MODES.length > 1) modesEl.hidden = false; }, 500);
   if(players.length === 1 && players[0].score > best){ best = players[0].score; newBest = true; store.set('best', best); }
   if(players.length > 1){ const w = winner(); if(w) series[w.id - 1]++; }
   emit('over');
@@ -647,7 +647,7 @@ const GAME = {
     cpu: !!(modeDef().cpu || []).includes(i), waitT: 0, bonkT: 0, stunT: 0, fruit: 0, chain: 0, airT: 0, deadT: 0, cause: '', maxY: 4, dir: i ? -1 : 1, tongueT: 0, k: i, lnch: 0, gulp: null }; },
   init(){
     if(this.objs3) for(const m of this.objs3) W3.remove(m); this.objs3 = [];
-    const ks = this.pickKs(); players.forEach((p, i) => { p.k = ks[i] ?? i; p.col = this.colOf(p.k); });
+    const ks = this.pickKs(); if(modeDef().remote && NET.peer && NET.peer.k !== undefined && +NET.peer.k !== ks[0]) ks[1] = +NET.peer.k; players.forEach((p, i) => { p.k = ks[i] ?? i; p.col = this.colOf(p.k); });
     if(this.built && this.chK !== ks.join()) this.mkCh(ks);
     this.left = ROUND; this.cam = 0; this.over = null; this.water = -20; this.skyT = 0; window.__game.result = null; window.__game.death = null;
     if(AC && !this.musInit){ this.musInit = true; asset('MUSIC', 'init', AC, AC.destination, { muted }); }
@@ -688,7 +688,7 @@ const GAME = {
   },
   fire(p, a){
     const o = a.o; p.tongueT = 0; p.dir = Math.sign(o.x - p.x) || p.dir; asset('MUSIC', 'sfx', 'thwip');
-    if(a.kind === 'fruit'){ o.eaten = true; p.fruit++; p.score = p.fruit; p.gulp = { x: o.x, y: o.y, t: 0.18 }; floatText('+1', ...this.scr(o.x, o.y), '#ffe066', 0.8); burst(...this.scr(o.x, o.y), '#ffb02e', 14, 0.9); sfx.point(2); asset('MUSIC', 'sfx', 'bug'); squash(p, 0.3); return; }
+    if(a.kind === 'fruit'){ o.eaten = true; o.by = p; p.fruit++; p.score = p.fruit; p.gulp = { x: o.x, y: o.y, t: 0.18 }; floatText('+1', ...this.scr(o.x, o.y), '#ffe066', 0.8); burst(...this.scr(o.x, o.y), '#ffb02e', 14, 0.9); sfx.point(2); asset('MUSIC', 'sfx', 'bug'); squash(p, 0.3); return; }
     if(a.kind === 'trap'){ o.chomp = 1; asset('MUSIC', 'sfx', 'chomp'); this.die(p, 'trap'); return; }
     const other = players.find(q => q !== p && q.att === o);
     if(other){
@@ -767,11 +767,12 @@ const GAME = {
       p.maxY = Math.max(p.maxY, p.y);
       if(p.y < 4 && !p.ph){ p.y = 4; p.vy = 0; p.ground = true; }
       for(const b of this.birds){ const bx = Math.sin(t*b.sp + b.ph)*b.amp; if(Math.hypot(bx - p.x, b.y - p.y) < 5){ this.die(p, 'bird'); break; } }
-      for(const g of this.bugs) if(!g.eaten && Math.hypot(g.x - p.x, g.y - p.y) < T.FRUIT_HIT){ g.eaten = true; p.fruit++; p.score = p.fruit; floatText('+1', ...this.scr(g.x, g.y), '#ffe066', 0.8); sfx.point(2); asset('MUSIC', 'sfx', 'bug'); burst(...this.scr(g.x, g.y), '#ffb02e', 12, 0.8); }
+      for(const g of this.bugs) if(!g.eaten && Math.hypot(g.x - p.x, g.y - p.y) < T.FRUIT_HIT){ g.eaten = true; g.by = p; p.fruit++; p.score = p.fruit; floatText('+1', ...this.scr(g.x, g.y), '#ffe066', 0.8); sfx.point(2); asset('MUSIC', 'sfx', 'bug'); burst(...this.scr(g.x, g.y), '#ffb02e', 12, 0.8); }
       if(p.y >= T.FINISH && !this.over){ this.skyT = 0; this.finish(!p.cpu, 'sky'); }
       if(p.deadT <= 0 && !this.over && p.y < this.water - 1) this.die(p, 'flood');
     }
     if(me) this.cam = Math.max(this.cam, Math.min(T.FINISH, me.y - 30));
+    if(modeDef().remote) NET.tick(dt);
     if(me) asset('MUSIC', 'intensity', Math.min(1, Math.max(me.maxY/T.FINISH, this.left < 15 ? 0.9 : 0)));
     this.popT = Math.max(0, (this.popT || 0) - dt);
   },
@@ -881,6 +882,64 @@ const GAME = {
     text('🌊 ' + Math.ceil(this.left) + 's', CX, topY + big*0.85, small, this.left < 10 ? THEME.danger : 'rgba(255,255,255,.9)', 800);
     if(t < 4) text('DRAG BACK & LET GO to shoot your tongue', CX, H*0.86, small*1.1, '#fff', 800);
     if(this.popT > 0 && this.death){ const c = this.death.cause; text(c === 'flood' ? 'GLUG! The flood got you' : c === 'trap' ? 'CHOMP! Flytrap' : c === 'bird' ? 'SQUAWK! Bird hit' : 'SPLAT!', CX, CY, Math.max(22, U*6), '#fff', 900); }
+  },
+};
+// ---- Play vs Friend: a room on our own relay (api/room.js on Neon). QR / 4-letter code / link pairs two phones; ~4 Hz position posts.
+const NET = {
+  id: (() => { try { let v = sessionStorage.getItem('tt.id'); if(!v){ v = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('tt.id', v); } return v; } catch { return Math.random().toString(36).slice(2, 12); } })(),
+  room: '', off: 0, el: null, loopT: null, startAt: 0, peer: null, sendT: 0, endT: 0,
+  async call(op, body){ const t0 = Date.now(); const r = await fetch('/api/room?op=' + op, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: this.id, room: this.room, ...body }) });
+    const j = await r.json(); if(j.now){ const rtt = Date.now() - t0; if(!this.bestRtt || rtt < this.bestRtt){ this.bestRtt = rtt; this.off = j.now + rtt/2 - Date.now(); } } return j; },
+  now(){ return Date.now() + this.off; },
+  code(){ const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for(let i = 0; i < 4; i++) s += a[Math.random()*a.length | 0]; return s; },
+  link(){ return location.origin + '/?room=' + this.room; },
+  open(room){
+    this.room = room || this.room || this.code(); this.startAt = 0; this.peer = null; inputLock = true;
+    if(!this.el){ this.el = document.createElement('div'); this.el.id = 'lobby'; document.body.appendChild(this.el);
+      this.el.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,40,20,.88);color:#fff;font:800 18px Nunito,system-ui,sans-serif;text-align:center;padding:20px'; }
+    this.el.hidden = false; this.el.style.display = 'flex';
+    const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=' + encodeURIComponent(this.link());
+    this.el.innerHTML = `<div style="font:400 34px 'Lilita One',system-ui">Play vs Friend</div>
+      <img src="${qr}" width="220" height="220" alt="QR code to join" style="border-radius:16px;background:#fff">
+      <div>Friend scans this, or enters code</div><div style="font:400 44px 'Lilita One',system-ui;letter-spacing:.15em">${this.room}</div>
+      <div id="lobbySt" style="opacity:.85">Waiting for your friend…</div>
+      <div style="display:flex;gap:10px"><button id="lobbyCopy" class="btn" style="padding:10px 16px;border-radius:12px;border:0;font:800 16px Nunito">Copy link</button>
+      <button id="lobbyJoin" class="btn" style="padding:10px 16px;border-radius:12px;border:0;font:800 16px Nunito">Enter a code</button>
+      <button id="lobbyX" class="btn" style="padding:10px 16px;border-radius:12px;border:0;font:800 16px Nunito">Cancel</button></div>`;
+    this.el.querySelector('#lobbyX').onclick = e => { e.stopPropagation(); this.close(); };
+    this.el.querySelector('#lobbyCopy').onclick = e => { e.stopPropagation(); try { navigator.clipboard.writeText(this.link()); e.target.textContent = 'Copied!'; } catch {} };
+    this.el.querySelector('#lobbyJoin').onclick = e => { e.stopPropagation(); const c = (prompt('Room code') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); if(c.length === 4) this.open(c); };
+    clearInterval(this.loopT); this.loopT = setInterval(() => this.lobbyTick(), 500); this.lobbyTick();
+  },
+  close(){ clearInterval(this.loopT); this.loopT = null; if(this.el){ this.el.hidden = true; this.el.style.display = 'none'; } inputLock = false; },
+  st(s){ const e = document.getElementById('lobbySt'); if(e) e.textContent = s; },
+  async lobbyTick(){
+    if(this.startAt){ const ms = this.startAt - this.now(); if(ms <= 0){ this.close(); start('friend', this.seed); } else this.st('Starting in ' + Math.ceil(ms/1000) + '…'); return; }
+    try {
+      const k = window.UI && Number.isFinite(UI.col) ? UI.col : 0;
+      const j = await this.call('join', { name: 'P', k }); const ps = j.players || [], other = ps.find(p => p.id !== this.id);
+      if(!other){ this.st('Waiting for your friend…'); return; }
+      this.peer = other; this.st('Friend joined!');
+      const sa = Math.max(...ps.map(p => +p.start_at || 0));
+      if(sa > this.now() - 1500){ this.startAt = sa; let h = 7; for(const c of this.room + sa) h = (h*31 + c.charCodeAt(0)) | 0; this.seed = h; return; }
+      if(ps.length >= 2 && ps.every(p => p.st === 'wait') && this.id === ps.map(p => p.id).sort()[0]) await this.call('go', { start: this.now() + 3000 });
+    } catch(e){ this.st('Connecting…'); }
+  },
+  // during a race: post my state, take theirs
+  tick(dt){
+    const me = GAME.me(), r = players.find(q => q.remote); if(!me || !r) return;
+    if(r.net){ const age = Math.min(0.35, (performance.now() - r.net.at)/1000), tx = r.net.x + r.net.vx*age, ty = r.net.y + r.net.vy*age, k = Math.min(1, dt*12);
+      r.x += (tx - r.x)*k; r.y += (ty - r.y)*k; r.vx = r.net.vx; r.vy = r.net.vy; r.att = r.net.s > 0 ? GAME.leaves[r.net.s - 1] || null : null; r.ph = r.att ? 'load' : ''; r.dir = Math.sign(r.vx) || r.dir; r.fruit = r.score = r.net.score; r.maxY = Math.max(r.maxY, r.y); }
+    this.sendT -= dt; if(this.sendT > 0 || this.busy) return; this.sendT = 0.25;
+    const st = GAME.over ? (GAME.over.why === 'sky' && GAME.over.win ? 'win' : 'out') : me.deadT > 0 ? 'out' : 'play';
+    this.busy = true;
+    this.call('pos', { st, x: me.x, y: me.y, vx: me.vx, vy: me.vy, s: me.att ? GAME.leaves.indexOf(me.att) + 1 : 0, score: me.fruit, lives: me.deadT > 0 ? 0 : 1, bugs: GAME.bugs.filter(g => g.eaten && g.by === me).map(g => g.id) })
+      .then(j => { const o = (j.players || []).find(p => p.id !== this.id); if(!o) return;
+        r.net = { x: +o.x, y: +o.y, vx: +o.vx, vy: +o.vy, s: +o.s, score: +o.score, at: performance.now() }; r.k = o.k;
+        for(const id of (o.bugs || [])){ const g = GAME.bugs[id]; if(g && !g.eaten){ g.eaten = true; g.by = r; } }
+        if(o.st === 'win' && !GAME.over) GAME.finish(false, 'sky');
+        if(o.st === 'out' && !GAME.over && state === 'play'){ r.deadT = 1.4; GAME.byFruit('caught'); } })
+      .catch(() => {}).finally(() => { this.busy = false; });
   },
 };
 addEventListener('keydown', e => { if(state !== 'play' || e.repeat) return; if(e.code === 'ArrowLeft' || e.code === 'ArrowRight'){ const p = GAME.me(); if(p){ p.aimOn = true; p.aim = GAME.pick(p, e.code === 'ArrowLeft' ? -0.6 : 0.6, 0.8); } } });
@@ -2076,6 +2135,14 @@ vec3 shade(vec3 base, vec3 m, float spec, float rim){
 W3.look('clay', { override: { sky: ['#7fd3ff', '#e9fbff'], ground: '#6b8f3a', accent: '#ffe066', ink: '#2a3a1a' } });   // bright jungle day, sky above the canopy
 W3.go(() => { try { W3.lit(); GAME.build3d(); } catch(e){ console.error('build3d failed', e); window.__build3dErr = String(e && e.stack || e); GAME.built = false; } });
 buildModes();
+// Home: exactly two buttons (the big Play = vs CPU, plus Play vs Friend). End screens: Rematch + Home.
+for(const b of modesEl.querySelectorAll('button')) if(/CPU/.test(b.textContent)) b.style.display = 'none';
+const homeBtn = document.createElement('button'); homeBtn.id = 'home'; homeBtn.className = playBtn.className; homeBtn.type = 'button'; homeBtn.textContent = 'Home'; homeBtn.hidden = true;
+playBtn.after(homeBtn);
+homeBtn.addEventListener('click', e => { e.stopPropagation(); NET.close(); asset('MUSIC', 'stop'); state = 'title'; homeBtn.hidden = true; modesEl.hidden = false; emit('home'); });
+on('over', () => setTimeout(() => { if(state === 'over') homeBtn.hidden = false; }, 550));
+on('start', () => { homeBtn.hidden = true; });
+if(/[?&]room=[A-Za-z]{4}/.test(location.search)) setTimeout(() => NET.open(new URLSearchParams(location.search).get('room').toUpperCase()), 300);
 
 let last = performance.now();
 let frameDt = 1/60;

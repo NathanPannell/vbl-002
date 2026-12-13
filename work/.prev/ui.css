@@ -1,0 +1,34 @@
+/* UI asset (Tongue Twister): warm golden-hour jungle, two fonts (Lilita One display, Nunito body). ui.js paints the art on #uiBg / #uiFx. */
+body.uk{--ol:#2b1a12;--pri:#ffd23f;--pri2:#ff8a1f;--sec:#ff6fae;--sec2:#c23a78;--rib:#ff6fae;--rib2:#a35ee0}
+/* home + results: the art is ours, no dim scrim and no kit logo/panel (ui.js draws the logo and the WIN / LOSE scenes) */
+body[data-uis=title] #scr,body[data-uis=over] #scr{background:none!important}
+body[data-uis=title] #sx,body[data-uis=over] #sx{visibility:hidden}
+body[data-uis=title] #scr{justify-content:flex-end!important;padding-bottom:max(30px,calc(env(safe-area-inset-bottom) + 22px))!important}
+body[data-uis=over] #scr{justify-content:flex-end!important;padding-bottom:max(30px,calc(env(safe-area-inset-bottom) + 22px))!important}
+
+/* big glossy mango-gold Play with a brown ink lip */
+body #scr #play.btn,body #scr #play.btn:active{font:400 clamp(30px,9vw,40px)/1 'Lilita One',system-ui,sans-serif!important;letter-spacing:.02em;color:#fff!important;
+  -webkit-text-stroke:.14em #2b1a12!important;paint-order:stroke fill;text-shadow:0 .08em 0 #2b1a12!important;
+  min-width:min(300px,80vw);padding:18px 30px 20px!important;border:4px solid #2b1a12!important;border-radius:999px!important;
+  background:radial-gradient(ellipse at 35% 20%,#fff6b0 0,rgba(255,246,176,0) 40%),linear-gradient(#ffd84a,#ffa81f 55%,#f07a12)!important;
+  box-shadow:inset 0 -6px 0 rgba(160,60,0,.35),inset 0 5px 0 rgba(255,255,255,.5),0 7px 0 #2b1a12,0 14px 24px rgba(60,20,0,.35)!important}
+body #scr #play.btn:active{transform:translateY(4px) scale(.98)!important;box-shadow:inset 0 -4px 0 rgba(160,60,0,.35),0 3px 0 #2b1a12!important}
+body.uk #modes button{border:3px solid #2b1a12!important;border-radius:999px!important;font-family:'Nunito',system-ui,sans-serif;font-weight:900;color:#fff;
+  background:linear-gradient(#ff9ccb,#ff6fae 55%,#c23a78)!important;box-shadow:inset 0 4px 0 rgba(255,255,255,.4),0 5px 0 #2b1a12!important;text-shadow:0 2px 0 rgba(43,26,18,.4)}
+
+/* how-to: one short line */
+#uiHow{position:fixed;left:0;right:0;z-index:3;pointer-events:none;text-align:center;bottom:max(206px,calc(env(safe-area-inset-bottom) + 198px));
+  font:800 clamp(16px,4.4vw,19px)/1.2 'Nunito',system-ui,sans-serif;color:#fff8e0;text-shadow:0 2px 0 #2b1a12,0 0 10px rgba(43,26,18,.6)}
+#uiHow[hidden],#uiCols[hidden]{display:none}
+/* colour pick: clay balls */
+#uiCols{position:fixed;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:12px;padding:8px 14px;border-radius:999px;
+  bottom:max(148px,calc(env(safe-area-inset-bottom) + 140px));background:rgba(43,26,18,.45);border:2px solid rgba(255,224,168,.45)}
+#uiCols button{width:30px;height:30px;border-radius:50%;padding:0;cursor:pointer;border:3px solid #2b1a12;background:var(--c);
+  background-image:radial-gradient(circle at 35% 30%,rgba(255,255,255,.6),rgba(255,255,255,0) 45%,rgba(0,0,0,.25));box-shadow:0 3px 0 #2b1a12;transition:transform .15s cubic-bezier(.3,2,.5,1)}
+#uiCols button[data-on="1"]{transform:scale(1.25) translateY(-2px);box-shadow:0 0 0 3px #ffd23f,0 4px 0 3px #2b1a12}
+
+/* HUD + toasts in the display font, warm */
+body.uk #toast{color:#ffd23f}
+body.uk .sc{color:#fff3b0}
+/* end screens: no share button */
+#share{display:none!important}

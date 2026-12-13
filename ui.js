@@ -48,7 +48,7 @@ window.UI = (() => {
   // ---------- state ----------
   const G = () => window.__game || {};
   function screenState() { const g = G(); let s = ''; try { s = g.state || ''; } catch (e) {} return s; }
-  function locals() { try { return (G().players || []).filter(p => !p.remote); } catch (e) { return []; } }
+  function locals() { try { return (G().players || []).filter(p => !p.remote && !p.cpu); } catch (e) { return []; } }
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -59,11 +59,12 @@ window.UI = (() => {
     const s = screenState();
     if (s !== lastS) { lastS = s; sT0 = t; syncCols(); }
     if (document.body.dataset.uis !== s) document.body.dataset.uis = s;
-    gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H);
+    gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H); R3.used = false;
     const home = s === 'title';
     if (colsEl) colsEl.hidden = !home; if (howEl) howEl.hidden = !home;
     if (home) { syncColsLazy(t); homeScene(gb, t); }
     else if (s === 'over') overScene(gb, t, t - sT0);
+    render3d();
     // death cards
     let d = null; try { d = G().death || null; } catch (e) {}
     if (d && d !== deathRef) { deathRef = d; if (s === 'play') deathT0 = t; }
@@ -97,7 +98,18 @@ window.UI = (() => {
     const gr = g.createLinearGradient(0, -size * 0.45, 0, size * 0.4); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.5, fill); gr.addColorStop(1, mixc(fill, '#c0501a', 0.35));
     g.fillStyle = gr; g.fillText(str, 0, 0); g.restore();
   }
-  function fitTitle(g, str, x, y, size, maxW, fill, rot) { g.font = `400 ${size}px ${FONT}`; const w = g.measureText(str).width; if (w > maxW) size *= maxW / w; title(g, str, x, y, size, fill, rot); return size; }
+  const TC = {};
+  let fontOkV = false; const fontOk = () => { if (fontOkV) return true; try { for (const f of document.fonts) if (/Lilita/.test(f.family) && f.status === 'loaded') return (fontOkV = true); } catch (e) { return (fontOkV = true); } return false; };
+  function fitTitle(g, str, x, y, size, maxW, fill, rot) {   // cached bitmap per word/size, drawn with a smooth transform
+    const key = str + size.toFixed(1) + maxW.toFixed(0) + fill, d = Math.min(devicePixelRatio || 1, 2);
+    let e = TC[key];
+    if (!e) { const m = document.createElement('canvas').getContext('2d'); m.font = `400 ${size}px ${FONT}`; let sz = size; const w0 = m.measureText(str).width; if (w0 > maxW) sz *= maxW / w0;
+      const cw = Math.ceil(Math.min(w0, maxW) + sz * 0.5), chh = Math.ceil(sz * 1.5), c = document.createElement('canvas'); c.width = cw * d; c.height = chh * d;
+      const cg = c.getContext('2d'); cg.setTransform(d, 0, 0, d, 0, 0); title(cg, str, cw / 2, chh / 2, sz, fill, 0);
+      e = TC[key] = { c, cw, chh, ok: fontOk() }; }
+    if (!e.ok && fontOk()) { delete TC[key]; return fitTitle(g, str, x, y, size, maxW, fill, rot); }
+    g.save(); g.translate(x, y); g.rotate(rot); g.drawImage(e.c, -e.cw / 2, -e.chh / 2, e.cw, e.chh); g.restore(); return size; }
+  function fitTitle0(g, str, x, y, size, maxW, fill, rot) { g.font = `400 ${size}px ${FONT}`; const w = g.measureText(str).width; if (w > maxW) size *= maxW / w; title(g, str, x, y, size, fill, rot); return size; }
   function label(g, str, x, y, size, col = '#fff', maxW = 1e9) {
     g.save(); g.font = `800 ${size}px ${BODY}`; const w = g.measureText(str).width; if (w > maxW) { size *= maxW / w; g.font = `800 ${size}px ${BODY}`; }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(43,26,18,.55)'; g.fillText(str, x, y + 2); g.fillStyle = col; g.fillText(str, x, y); g.restore();
@@ -180,7 +192,16 @@ window.UI = (() => {
   }
 
   // ---------- backdrop: golden-hour jungle ----------
-  function jungle(g, t, warm = 1) {
+  const JC = {};
+  function jungle(g, t, warm = 1) {      // static layer cached per size (one drawImage a frame), dust motes live
+    const key = W + 'x' + H + ':' + warm, d = Math.min(devicePixelRatio || 1, 2);
+    let c = JC[key];
+    if (!c) { c = JC[key] = document.createElement('canvas'); c.width = Math.ceil(W * d); c.height = Math.ceil(H * d); const cg = c.getContext('2d'); cg.setTransform(d, 0, 0, d, 0, 0); jungle0(cg, 0, warm, false); }
+    g.drawImage(c, 0, 0, W, H);
+    for (let i = 0; i < 14; i++) { const x = (hash(i + 40) * W + t * 8 * (hash(i) - 0.5) * 2 + W) % W, y = (hash(i + 60) * H - t * 6 * (0.5 + hash(i + 2)) + H * 2) % H;
+      g.globalAlpha = 0.35 + 0.35 * Math.sin(t * 2 + i); flat(g, x, y, 2, 2, '#fff3c0'); } g.globalAlpha = 1;
+  }
+  function jungle0(g, t, warm, motes) {
     const sky = g.createLinearGradient(0, 0, 0, H);
     if (warm >= 1) { sky.addColorStop(0, '#f08a3c'); sky.addColorStop(0.28, '#ffbf66'); sky.addColorStop(0.5, FOG); sky.addColorStop(0.72, '#9cbf58'); sky.addColorStop(1, '#2f5a26'); }
     else { sky.addColorStop(0, '#5a3550'); sky.addColorStop(0.35, '#a9606a'); sky.addColorStop(0.6, '#d89a78'); sky.addColorStop(0.8, '#5f7a44'); sky.addColorStop(1, '#2a3a22'); }
@@ -201,8 +222,7 @@ window.UI = (() => {
       leafShape(g, cx, cy, a, sz * (0.8 + hash(i + cx) * 0.5), warm >= 1 ? (i % 2 ? [LEAF[1], LEAF[2], LEAF[3]] : [LEAF[0], LEAF[1], LEAF[2]]) : ['#5f7a44', '#3f5a30', '#22301a'], 3); } };
     fol(-10, H * 0.06, 6, Math.min(W * 0.34, 150), 0.6); fol(W + 10, H * 0.08, 6, Math.min(W * 0.34, 150), Math.PI - 0.6);
     fol(-20, H * 1.0, 7, Math.min(W * 0.42, 190), -0.7); fol(W + 20, H * 1.0, 7, Math.min(W * 0.42, 190), Math.PI + 0.7);
-    // floating dust motes
-    for (let i = 0; i < 14; i++) { const x = (hash(i + 40) * W + t * 8 * (hash(i) - 0.5) * 2 + W) % W, y = (hash(i + 60) * H - t * 6 * (0.5 + hash(i + 2)) + H * 2) % H;
+    if (motes) for (let i = 0; i < 14; i++) { const x = (hash(i + 40) * W + t * 8 * (hash(i) - 0.5) * 2 + W) % W, y = (hash(i + 60) * H - t * 6 * (0.5 + hash(i + 2)) + H * 2) % H;
       g.globalAlpha = 0.35 + 0.35 * Math.sin(t * 2 + i); flat(g, x, y, 2, 2, '#fff3c0'); } g.globalAlpha = 1;
   }
 
@@ -246,9 +266,13 @@ window.UI = (() => {
     // picked colour pop
     const cp = t - pickT; if (cp >= 0 && cp < 0.7) { const q = cp / 0.7; for (let j = 0; j < 8; j++) { const an = j / 8 * Math.PI * 2; sparkle(g, ax + Math.cos(an) * (30 + q * 70) * u, ay + Math.sin(an) * (30 + q * 60) * u, 9 * (1 - q) + 2, 1 - q); } }
     const pop = cp >= 0 && cp < 0.5 ? 1 + Math.sin(cp / 0.5 * Math.PI) * 0.14 : 1;
+    const tip = [mx + (bxp - mx) * tongue, my + (byp - my) * tongue];
+    const d3 = cham3d('b', ok, bxx, byy + s * 0.08, s * 1.3, t + 1.3, { dir: -1, mood: 'home', state: 'idle', speed: 0 })
+      && cham3d('a', pk, ax, ay + s * 0.08, s * 1.3 * pop, t, { dir: 1, mood: 'home', state: tongue > 0 ? 'swing' : 'idle', speed: 0, tongueTo: tongue > 0.05 ? tip : null });
+    if (!d3) {
     cham(g, bxx, byy + Math.sin(t * 2.2 + 1) * 1.5, s, ok, { dir: -1, mood: 'home', t: t + 1.3, look: look2 });
-    cham(g, ax, ay + Math.sin(t * 2.2) * 1.5, s * pop, pk, { dir: 1, mood: 'home', t, look: look1 });
-    if (tongue > 0) { const tx = mx + (bxp - mx) * tongue, tyy = my + (byp - my) * tongue;
+    cham(g, ax, ay + Math.sin(t * 2.2) * 1.5, s * pop, pk, { dir: 1, mood: 'home', t, look: look1 }); }
+    if (tongue > 0 && !d3) { const tx = mx + (bxp - mx) * tongue, tyy = my + (byp - my) * tongue;
       g.lineCap = 'round'; g.beginPath(); g.moveTo(mx, my); g.lineTo(tx, tyy); g.strokeStyle = OL; g.lineWidth = 9 * u + 3; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 5 * u + 2; g.stroke();
       ball(g, tx, tyy, 7 * u + 2, 7 * u + 2, ['#ffd0e4', '#ff6fae', '#c23a78'], 2.4); }
     if (!(cyc > 2.85 && cyc < 3.4)) bug(g, bxp, byp, 8 * u + 3, t);
@@ -396,13 +420,61 @@ window.UI = (() => {
     if (age < 0.7) label(g, 'yoink!', x + ww * 0.28, y - wh * 0.38, 18, '#fff3b0');
   }
 
+
+  // ---------- 3D layer: own THREE renderer on #ui3d (between #uiBg and the screens), CHAM.build chameleon. 2D art stays as fallback. ----------
+  const R3 = { c: null, r: null, scene: null, cam: null, g: null, k: -1, failed: false, on: false, mode: '' };
+  function w3() { try { const C = window.CLAY, W = C && C.W3; return W && W.ok && W.THREE ? W : null; } catch (e) { return null; } }
+  function can3d() { return !R3.failed && !!w3() && !!(window.CHAM && typeof CHAM.build === 'function' && typeof CHAM.pose === 'function'); }
+  function init3d() {
+    if (R3.r) return true; const W = w3(); if (!W) return false;
+    try { const T = W.THREE;
+      R3.c = document.createElement('canvas'); R3.c.id = 'ui3d'; R3.c.setAttribute('aria-hidden', 'true');
+      R3.c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none';
+      bg.after(R3.c);
+      R3.r = new T.WebGLRenderer({ canvas: R3.c, alpha: true, antialias: true, powerPreference: 'low-power' });
+      R3.r.setClearColor(0x000000, 0); try { R3.r.outputColorSpace = T.LinearSRGBColorSpace; R3.r.toneMapping = T.NoToneMapping; } catch (e) {} R3.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      R3.scene = new T.Scene();
+      try { if (W.scene && W.scene.environment) R3.scene.environment = W.scene.environment; } catch (e) {}
+      R3.scene.add(new T.HemisphereLight(0xfff0d8, 0x6a4a2a, 0.9));
+      const sun = new T.DirectionalLight(0xfff0c8, 1.6); sun.position.set(4, 3, 5); R3.scene.add(sun);
+      const rim = new T.DirectionalLight(0xffc070, 0.8); rim.position.set(-3, 2, -4); R3.scene.add(rim);
+      R3.cam = new T.PerspectiveCamera(32, 1, 0.1, 100); R3.cam.position.set(0, 0, 9); R3.cam.lookAt(0, 0, 0);
+      return true;
+    } catch (e) { R3.failed = true; return false; }
+  }
+  function show3d(on) { R3.on = on; if (R3.c) R3.c.style.display = on ? 'block' : 'none'; }
+  // pose a chameleon (slot = 'a' | 'b' | 'win') at screen (sx, sy), body length px; render3d() draws all used slots once per frame
+  R3.gs = {};
+  function cham3d(slot, k, sx, sy, px, t, o) {
+    if (!can3d() || !init3d()) return false;
+    try { const W = w3();
+      let e = R3.gs[slot];
+      if (!e || e.k !== k) { if (e && e.g) R3.scene.remove(e.g); const gg = CHAM.build(W, window.CLAY, k); if (!gg) { R3.failed = true; return false; } e = R3.gs[slot] = { g: gg, k }; R3.scene.add(gg);
+        try { gg.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { if (m.name === 'tongue' ) continue; if ('transmission' in m) m.transmission = 0; if (!m.userData.uiKeepAlpha && m.opacity >= 0.99) { m.transparent = false; m.opacity = 1; } } }); } catch (e2) {} }
+      const cw = innerWidth, ch = innerHeight; if (R3.w !== cw || R3.h !== ch) { R3.w = cw; R3.h = ch; R3.r.setSize(cw, ch, false); R3.cam.aspect = cw / ch; R3.cam.updateProjectionMatrix(); }
+      const vh = 2 * Math.tan(R3.cam.fov * Math.PI / 360) * R3.cam.position.z, upp = vh / ch;
+      const gx = (sx - cw / 2) * upp, gy = -(sy - ch / 2) * upp, sc = px * upp / 3.0;
+      e.g.position.set(gx, gy, 0); e.g.scale.setScalar(sc);
+      let tongue = null; if (o.tongueTo) tongue = { x: (o.tongueTo[0] - sx) * upp / sc, y: -(o.tongueTo[1] - sy) * upp / sc, z: 0 };
+      CHAM.pose(e.g, { t, state: o.state || 'fly', mood: o.mood || 'win', speed: o.speed == null ? 1 : o.speed, dir: o.dir || 1, ang: 0, tongue });
+      e.g.rotation.x = o.rx || 0; e.g.rotation.z = o.rz || 0;
+      e.g.visible = true; e.used = true; R3.used = true; return true;
+    } catch (e) { R3.failed = true; show3d(false); return false; }
+  }
+  function render3d() {
+    if (!R3.r) return;
+    if (!R3.used) { if (R3.on) show3d(false); return; }
+    try { for (const id in R3.gs) { const e = R3.gs[id]; e.g.visible = !!e.used; e.used = false; } R3.r.render(R3.scene, R3.cam); show3d(true); } catch (e) { R3.failed = true; show3d(false); }
+  }
+
   // ---------- WIN / LOSE ----------
   const WHY_W = { sky: 'You burst into the sky!', flower: 'First to the top!', higher: 'You climbed highest!', out: 'Last chameleon hanging!' };
   const WHY_L = { sky: 'They reached the sky first', flower: 'They got there first', higher: 'They climbed higher', out: 'Out of lives' };
   function result() { let r = null; try { r = G().result || null; } catch (e) {} return r; }
+  let split3d = false;
   function overScene(g, t, age) {
     const r = result(), L = locals();
-    const two = L.length >= 2;
+    let md = ''; try { md = String(G().mode || ''); } catch (e) {} const two = L.length >= 2 && !/cpu|online|solo/i.test(md); split3d = two;
     if (!two) { half(g, 0, 0, W, H, !!(r && r.win), r, t, age, L[0], 0); return; }
     // same phone: P1 bottom half, P2 top half rotated 180
     const p1win = playerWins(L, 0, r), p2win = playerWins(L, 1, r);
@@ -472,6 +544,8 @@ window.UI = (() => {
     for (let i = 0; i < 6; i++) { const ly = h * (0.4 + i * 0.06), lx = ((t * 600 + i * 173) % (w * 1.6)) - w * 0.3; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx - 80 * u, ly + 30 * u); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.stroke(); }
     // soaring chameleon: arcs up across the sky, body tilted, tongue flapping behind
     const s = Math.min(w * 0.42, h * 0.24), pop = backOut((age - 0.1) / 0.5), fx = w * 0.42 + Math.sin(t * 0.9) * w * 0.06, fy = h * 0.56 + Math.sin(t * 1.8) * 10 * u - (1 - Math.min(1, age / 0.6)) * h * 0.4;
+    if (!split3d && cham3d('win', k, fx, fy, s * Math.max(0.01, pop) * 1.25, t, { mood: 'win', rz: 0.25 + Math.sin(t * 1.8) * 0.06 })) {
+      for (let i = 0; i < 4; i++) sparkle(g, fx + Math.cos(t * 3 + i * 1.6) * s * 0.8, fy + Math.sin(t * 3 + i * 1.6) * s * 0.55, 8 + 4 * Math.sin(t * 6 + i), 0.9); return; }
     // tongue streamer
     g.beginPath(); g.moveTo(fx + s * 0.4, fy - s * 0.02);
     for (let i = 1; i <= 12; i++) { const q = i / 12; g.lineTo(fx + s * 0.4 - q * s * 1.3, fy + q * s * 0.5 + Math.sin(t * 10 - q * 7) * s * 0.1 * q); }

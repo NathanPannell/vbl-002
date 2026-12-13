@@ -19,14 +19,14 @@ const VIEW = Q.get('view') || 'game', FIX = +(Q.get('t') || 0);
 const L = [ // [k, x, y, state opts]
   [0, -3.5, 6, { state: 'idle' }], [1, 0, 6, { state: 'swing', tongue: { x: 1.2, y: 3.2, z: -0.4 }, speed: 0.5, ang: 0.3 }], [0, 3.5, 6, { state: 'fly', speed: 1 }],
   [1, -3.5, 2, { state: 'fly', speed: 0.3, glow: true }], [0, 0, 2, { state: 'dead', cause: 'fall' }], [1, 3.5, 2, { state: 'swing', dir: -1, tongue: { x: -2.5, y: 2.5, z: -0.4 }, speed: 0.9 }],
-  [0, -3.5, -2, { mood: 'win' }], [1, 0, -2, { mood: 'lose' }], [0, 3.5, -2, { mood: 'home' }]];
+  [0, -3.5, -2, { mood: 'win' }], [1, 0, -2, { mood: 'lose' }], [0, 3.5, -2, { state: 'swing', load: 1, tongue: { x: 0.5, y: 3, z: -0.4 } }]];
 let gs = [];
 W3.look('clay', { override: { sky: ['#7fd3ff', '#e9fbff'], ground: '#6b8f3a', accent: '#ffe066', ink: '#2a3a1a' } });
 W3.go(() => { W3.lit();
   const T = W3.THREE;
   const tr = new T.Mesh(new T.CylinderGeometry(1.7, 1.7, 40, 24), CLAY.material('clay', { col: '#8a5a35' })); tr.position.set(0, 0, -3.5); W3.scene.add(tr);
   gs = L.map(([k, x, y]) => { const g = CHAM.build(W3, CLAY, k); g.position.set(x, y, 0.4); W3.add(g); return g; });
-  if (VIEW === 'game') W3.cam.follow({ yaw: 0.2, back: 46, height: -2, fov: 50, lag: 99, look: 0 }); else if (VIEW === 'below') W3.cam.follow({ yaw: 0.3, back: 9, height: -9, fov: 60, lag: 99, look: 0 }); else W3.cam.follow({ yaw: 0.2, back: 15, height: -1, fov: 50, lag: 99, look: 0 });
+  if (VIEW === 'game') W3.cam.follow({ yaw: 0.2, back: 46, height: -2, fov: 50, lag: 99, look: 0 }); else if (VIEW === 'back') W3.cam.follow({ yaw: 0.1, back: 10, height: 6, fov: 60, lag: 99, look: 0 }); else if (VIEW === 'below') W3.cam.follow({ yaw: 0.3, back: 9, height: -9, fov: 60, lag: 99, look: 0 }); else W3.cam.follow({ yaw: 0.2, back: 15, height: -1, fov: 50, lag: 99, look: 0 });
   W3.cam.target(0, 2, 0, true);
   window.__lab = { tris: gs.map(g => g.userData.tris) }; document.title = 'TRIS ' + window.__lab.tris.join(',');
 });
@@ -34,6 +34,7 @@ let last = performance.now() / 1000;
 function loop(){ const now = performance.now() / 1000; t += Math.min(0.05, now - last); last = now;
   const tt = FIX ? FIX + t : t;
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.restore();
+  if (!window.__warm && gs.length) { window.__warm = 1; gs.forEach((g, i) => CHAM.pose(g, Object.assign({ t: tt - 5, dir: 1, ang: 0, speed: 0, glow: false, cause: '', tongue: null }, L[i][3]))); }
   gs.forEach((g, i) => { const o = Object.assign({ t: tt, dir: 1, ang: 0, speed: 0, glow: false, cause: '', tongue: null }, L[i][3]); CHAM.pose(g, o); });
   emit('draw', {}); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);

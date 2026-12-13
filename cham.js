@@ -527,6 +527,7 @@
     // rest: hide tongue + fx + dizzy
     for (var h = 0; h < NG; h++) setB(ch, 'tg' + h, [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]);
     setB(ch, 'tip', [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]);
+    ['lidA', 'lidB', 'dzA', 'dzB', 'fx'].forEach(function (n) { setB(ch, n, [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]); });
     return grp;
   }
   function hull(ch, T, CLAY) {
@@ -569,8 +570,10 @@
     var tv = s.tongue && isFinite(s.tongue.x) && isFinite(s.tongue.y) ? s.tongue : null;
     if (st === 'dead') tv = null;
     var A = tv ? [dir * tv.x / SZ, tv.y / SZ, dir * (tv.z || 0) / SZ] : null;
-    if (!!A !== S.tOn) { S.tOn = !!A; S.tSince = t; if (A) kick(ch, 'torso', [0.68, 1.35, 1.35]); }
-    if (st !== S.prev) { if (st === 'fly' && S.prev === 'swing') kick(ch, 'torso', [1.6, 0.66, 0.66]); S.prev = st; S.since = t; }
+    if (!!A !== S.tOn) { S.tOn = !!A; S.tSince = t; S.stuck = false; }
+    var load = typeof s.load === 'number' && isFinite(s.load) ? Math.max(0, Math.min(1, s.load)) : 0;
+    if (st !== S.prev) { if (st === 'fly' && (S.prev === 'swing' || (S.load || 0) > 0.15)) kick(ch, 'torso', [1.6 + 0.3 * (S.load || 0), 0.66 - 0.1 * (S.load || 0), 0.66 - 0.1 * (S.load || 0)]); S.prev = st; S.since = t; }
+    if (load > 0.02 || st !== 'fly') S.load = load;
     var age = t - S.since, tAge = t - S.tSince;
     // colour shift + chain glow
     tint(g, CL, Math.round(Math.min(1, sp + (s.glow ? 0.25 : 0)) * 10));
@@ -604,6 +607,12 @@
       la = mood === 'lose' ? la : [Math.cos(t * 0.7) * 0.8 + 0.4, Math.sin(t * 0.9) * 0.5];
     }
     if (mood !== 'lose') P('skull', { rot: [st === 'idle' ? 0.12 * Math.sin(t * 0.7) : 0, st === 'idle' ? 0.35 * Math.sin(t * 0.55 + 1) : 0, st === 'swing' ? 0.15 + 0.1 * Math.sin(t * 3) : st === 'fly' ? -0.15 : 0.1 * Math.sin(t * 1.1)], k: 140, z: 0.4 });
+    if (load > 0.02 && st !== 'dead') { // slingshot charge: crouch, squash, coil, tremble, eyes locked
+      var tr = Math.sin(t * 45) * 0.025 * load;
+      P('torso', { rot: [0, 0, rot + tr], pos: [0, -0.1 * load, 0], scl: [1 + 0.22 * load, 1 - 0.3 * load, 1 + 0.18 * load], k: 320, z: 0.5 });
+      curl = Math.min(1.25, curl + 0.35 * load); for (var ln in legs) legs[ln] += (ln.charAt(1) === 'F' ? -0.7 : 0.7) * load;
+      jaw = -0.12 * load; la = A ? [A[0], A[1]] : [0.3, 1];
+    }
     for (var n in legs) P(n, { rot: [0, 0, legs[n]], k: lk, z: 0.3 });
     P('jaw', { rot: [0, 0, jaw], k: 260, z: 0.4 });
     for (var i = 0; i < NT; i++) P('t' + i, { rot: [curl * 0.16 + 0.05 * Math.sin(t * 2 - i), 0.12 * Math.sin(t * 2.5 - i * 0.7) * (st === 'fly' ? 2 : 1), curl * (0.42 + 0.2 * i) + (st === 'fly' ? 0.25 * Math.sin(t * 9 - i * 0.9) : 0.06 * Math.sin(t * 3 - i * 0.6)) + (st === 'swing' ? -0.25 * (+s.ang || 0) * dir : 0)], k: 150 - i * 12, z: 0.3 });
@@ -614,17 +623,19 @@
     var phi = Math.atan2(la[1], la[0]) - rot;
     P('eyA', { rot: [-Math.sin(phi) * 0.38, Math.cos(phi) * 0.32, 0], k: 500, z: 0.55 });
     var wi = Math.floor(t * 1.2 + g.userData.k * 0.37), wa = Math.sin(wi * 12.9898 + g.userData.k) * 43758.5; wa = (wa - Math.floor(wa)) * 6.283;
-    P('eyB', { rot: [-Math.sin(wa) * 0.42, Math.cos(wa) * 0.42, 0], k: 700, z: 0.5 });
+    if (load > 0.3 && st !== 'dead') P('eyB', { rot: [-Math.sin(phi) * 0.38, Math.cos(phi) * 0.32, 0], k: 700, z: 0.5 }); else P('eyB', { rot: [-Math.sin(wa) * 0.42, Math.cos(wa) * 0.42, 0], k: 700, z: 0.5 });
     var blink = ((t + g.userData.k * 1.3) % 3.3) < 0.12 ? 1 : 0;
     var lv = dz ? 0.001 : Math.max(blink, lid > 0 ? lid : 0.02);
-    P('lidA', { scl: [1, lv, 1], k: 900, z: 0.7 }); P('lidB', { scl: [1, Math.max(lv, blink), 1], k: 900, z: 0.7 });
+    var lvB = Math.max(lv, blink), wa1 = lv > 0.06 ? 1 : 0.001, wb1 = lvB > 0.06 ? 1 : 0.001;
+    P('lidA', { scl: [wa1, lv > 0.06 ? lv : 0.001, wa1], k: 900, z: 0.7 }); P('lidB', { scl: [wb1, lvB > 0.06 ? lvB : 0.001, wb1], k: 900, z: 0.7 });
     if (dz) { setB(ch, 'dzA', [0, 0, -t * 9], [1, 1, 1], [0, 0, 0]); setB(ch, 'dzB', [0, 0, t * 9], [1, 1, 1], [0, 0, 0]); }
     else { setB(ch, 'dzA', [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]); setB(ch, 'dzB', [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]); }
     // tongue
     var M = S.mouth.set(MR[0], MR[1], MR[2]).applyMatrix4(U.mats[U.byName.skull]);
     var B = null, wob = 0, flap = false, splat = false, snapT = false;
     if (A) { var sh = Math.min(1, tAge / 0.08), ov = sh < 1 ? sh * (1 + 0.2 * Math.sin(sh * Math.PI)) : 1;
-      B = [M.x + (A[0] - M.x) * ov, M.y + (A[1] - M.y) * ov, M.z + (A[2] - M.z) * ov]; wob = 0.35 * Math.exp(-tAge * 5) + 0.02; splat = sh >= 1; S.lastA = A.slice(); }
+      B = [M.x + (A[0] - M.x) * ov, M.y + (A[1] - M.y) * ov, M.z + (A[2] - M.z) * ov]; var sa = Math.max(0, tAge - 0.08); wob = 0.3 * Math.exp(-sa * 6) + 0.015; splat = sh >= 1; S.lastA = A.slice();
+      if (splat && !S.stuck) { S.stuck = true; kick(ch, 'torso', [0.66, 1.38, 1.38]); } }
     else if (S.lastA && tAge < 0.12 && st !== 'dead') { var r2 = 1 - tAge / 0.12; B = [M.x + (S.lastA[0] - M.x) * r2 * r2, M.y + (S.lastA[1] - M.y) * r2 * r2, M.z + (S.lastA[2] - M.z) * r2 * r2]; wob = 0; snapT = true; }
     else if (st === 'dead') { B = [M.x + 0.15 + 0.08 * Math.sin(t * 6), M.y - 0.45, M.z + 0.05]; wob = 0.08; }
     else if (mood === 'win') { B = [M.x - 0.9, M.y + 0.15, M.z + 0.1]; wob = 0.12; flap = true; }
@@ -636,8 +647,8 @@
         pts.push([M.x + dx * f + px * o, M.y + dy * f + py * o, M.z + dzz * f]); }
       for (var sg = 0; sg < NG; sg++) { var a0 = pts[sg], a1 = pts[sg + 1]; S.d.set(a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]); var ll = S.d.length() || 1e-4; S.d.divideScalar(ll);
         S.q.setFromUnitVectors(S.ux, S.d); S.e.setFromQuaternion(S.q, 'YXZ');
-        setB(ch, 'tg' + sg, [S.e.x, S.e.y, S.e.z], [ll, th * (1 - sg * 0.025), th * (1 - sg * 0.025)], [a0[0], a0[1], a0[2]]); }
-      if (splat) { var sq = 1 + 0.45 * Math.exp(-tAge * 9) * Math.cos(tAge * 30); setB(ch, 'tip', [0, 0, tAge * 0], [sq, sq, 1], B); }
+        var tw = th * (1.15 - sg * 0.055); setB(ch, 'tg' + sg, [S.e.x, S.e.y, S.e.z], [ll * 1.1, tw, tw], [a0[0], a0[1], a0[2]]); }
+      if (splat) { var sq = 1.15 + 0.5 * Math.exp(-(tAge - 0.08) * 9) * Math.cos((tAge - 0.08) * 30); setB(ch, 'tip', [0, 0, 0], [sq, sq, 1], B); }
       else setB(ch, 'tip', [0, 0, 0], flap || st === 'dead' ? [0.5, 0.5, 0.8] : [0.6, 0.6, 0.6], B);
     } else { for (var h = 0; h < NG; h++) setB(ch, 'tg' + h, [0, 0, 0], [0.001, 0.001, 0.001], [M.x, M.y, M.z]); setB(ch, 'tip', [0, 0, 0], [0.001, 0.001, 0.001], [M.x, M.y, M.z]); }
     return true;

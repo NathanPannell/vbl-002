@@ -9,8 +9,8 @@
     var b = mesh(W3, geo, 'ink', '#3a2414', { side: W3.THREE.BackSide }); b.scale.setScalar(s || 1.08); a.add(b); return a; }
   function haloMat(W3, col, a) { var T = W3.THREE, k = 'halo' + col + a; if (M[k]) return M[k];
     return M[k] = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uTime: (W3.U && W3.U.uTime) || { value: 0 }, uC: { value: new T.Color(col) }, uA: { value: a } },
-      vertexShader: 'varying vec2 vU; varying float vP; void main(){ vU = uv - 0.5; vP = modelMatrix[3].x * 1.7 + modelMatrix[3].y * 0.9; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 uC; uniform float uA, uTime; varying vec2 vU; varying float vP; void main(){ float d = length(vU) * 2.0; float ring = exp(-pow((d - 0.62) * 6.0, 2.0)); float core = exp(-d * d * 4.0) * 0.5; float pu = 0.75 + 0.25 * sin(uTime * 2.4 + vP); gl_FragColor = vec4(uC, (ring * 0.9 + core) * uA * pu * smoothstep(1.0, 0.85, d)); }' }); }
+      vertexShader: 'varying vec2 vU; varying float vP; void main(){ vU = uv - 0.5; vP = modelMatrix[3].x * 1.7 + modelMatrix[3].y * 0.9; float sc = length(modelMatrix[0].xyz); vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xy += position.xy * sc; mv.z -= 0.35; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform vec3 uC; uniform float uA, uTime; varying vec2 vU; varying float vP; void main(){ float d = length(vU) * 2.0; float ring = exp(-pow((d - 0.62) * 6.0, 2.0)); float core = exp(-d * d * 4.0) * 0.18; float pu = 0.75 + 0.25 * sin(uTime * 2.4 + vP); gl_FragColor = vec4(uC, (ring * 0.9 + core) * uA * pu * smoothstep(1.0, 0.85, d)); }' }); }
   function S(W3, r, w, h) { return new W3.THREE.SphereGeometry(r, w || 16, h || 12); }
   function safe(f) { return function () { try { return f.apply(null, arguments); } catch (e) { if (!safe.w) { safe.w = 1; console.warn('WORLD', e); } } }; }
   function kk(W3) { if (!KK) { KK = kit(W3); for (var n in KK.mat) { var u = KK.mat[n].uniforms; if (u && u.uNear) { u.uNear.value = 42; u.uFar.value = 170; } } } return KK; }
@@ -45,6 +45,11 @@
     // bushes hugging the trunk low, denser canopy up top (behind and at the edges, never in the swing space)
     for (i = 0; i < 16; i++) { var cy = 70 + r() * (TOP - 66), cx = (i % 2 ? 1 : -1) * (15 + r() * 10);
       clump(T, r, cards, cx, cy, -6 - r() * 8, 3, 2, 2.4, 12, 1.8, 2.8); }
+    // canopy crown around the trunk top: clumps behind and to the sides, leaving the climb line and the sky above it open
+    for (i = 0; i < 14; i++) { var ca2 = Math.PI * (1.05 + i / 13 * 0.9) + (r() - 0.5) * 0.2, cr = tw + 3 + r() * 6;
+      var ccx = Math.cos(ca2) * cr * 1.3, ccz = -tw - 2.5 + Math.sin(ca2) * cr; if (ccz > -4) ccz = -4;
+      clump(T, r, cards, ccx, TOP - 3 + r() * 6, ccz, 3, 1.8, 2.4, 12, 1.8, 2.8); }
+    for (i = 0; i < 6; i++) { s = i % 2 ? 1 : -1; clump(T, r, cards, s * (tw + 4 + r() * 4), TOP - 6 + r() * 8, -2 - r() * 3, 2.4, 1.5, 2, 9, 1.6, 2.4); }
     for (i = 0; i < 16; i++) { s = i % 2 ? 1 : -1; ferns.push({ x: s * (5 + r() * 18), y: 0.1, z: -2 - r() * 14, sx: 1.5 + r(), sy: 1.4 + r(), sz: 1.5 + r(), ry: r() * 6, col: new T.Color(PAL.fern).multiplyScalar(0.85 + r() * 0.3) }); }
     for (i = 0; i < 8; i++) { var a = i / 8 * Math.PI - Math.PI; roots.push({ x: Math.cos(a) * 2, y: -0.3, z: -tw - 2.5 - Math.sin(a) * 2, sx: 4, sy: 1.4, sz: 4, ry: i * 0.8, col: new T.Color(PAL.trunk2) }); }
     for (i = 0; i < 9; i++) { s = i % 2 ? 1 : -1; shafts.push({ x: s * (4 + r() * 10), y: 20 + i * 10, z: -4 - r() * 6, sx: 3 + r() * 3, sy: 30, sz: 1, rx: -0.2, rz: s * (0.3 + r() * 0.2) }); }
@@ -70,7 +75,7 @@
     // root fingers: rounded tapered roots that dive from the trunk into the grass
     if (!k.geo.finger) k.geo.finger = new T.CylinderGeometry(0.12, 0.55, 1, 12, 3, false);
     var fingers = [], Yv = new T.Vector3(0, 1, 0), qq = new T.Quaternion(), ee = new T.Euler(), dd = new T.Vector3();
-    for (i = 0; i < 9; i++) { var fa = -0.25 + i / 8 * (Math.PI + 0.5), ca = Math.cos(fa), sa2 = Math.sin(fa), L = 3.2 + r() * 1.6;
+    var FA = [-0.5, -0.15, 0.2, Math.PI - 0.2, Math.PI + 0.15, Math.PI + 0.5, -0.9, Math.PI + 0.9]; for (i = 0; i < FA.length; i++) { var fa = FA[i], ca = Math.cos(fa), sa2 = Math.sin(fa), L = 3.2 + r() * 1.6;
       dd.set(ca * 0.85, -0.5, sa2 * 0.85).normalize(); qq.setFromUnitVectors(Yv, dd); ee.setFromQuaternion(qq);
       var bx = ca * tw * 0.92, bz = -tw - 2.5 + sa2 * tw * 0.92, by = 1.4 + r() * 0.6, sc = 1.6 + r() * 0.5;
       fingers.push({ x: bx + dd.x * L / 2, y: by + dd.y * L / 2, z: bz + dd.z * L / 2, sx: sc, sy: L, sz: sc, rx: ee.x, ry: ee.y, rz: ee.z, col: new T.Color(PAL.trunk).multiplyScalar(0.7) }); }
@@ -93,7 +98,8 @@
   });
 
   var anchor = safe(function (W3, CLAY) { kk(W3); var T = W3.THREE, g = new T.Group(), body = new T.Group(); g.add(body);
-    var halo = new T.Mesh(M.hq || (M.hq = new T.PlaneGeometry(1.7, 1.7)), haloMat(W3, '#ffc86a', 0.8)); halo.position.z = -0.15; halo.frustumCulled = false; halo.renderOrder = 4; g.add(halo);
+    var halo = new T.Mesh(M.hq || (M.hq = new T.PlaneGeometry(1.7, 1.7)), haloMat(W3, '#ffc86a', 0.8)); halo.frustumCulled = false; halo.renderOrder = 4; g.add(halo);
+    var aim = new T.Mesh(M.hq, haloMat(W3, '#fff4b0', 1.6)); aim.frustumCulled = false; aim.renderOrder = 4; aim.visible = false; g.add(aim);
     if (!M.leafGeo) { var lg = S(W3, 0.32, 28, 18), p = lg.attributes.position; for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i);
         if (x > 0) { var f = 1 - 0.8 * Math.pow(x / 0.32, 2); y *= f; z *= f; x *= 1.3; } else x *= 1.05;
         z = z * 0.42 + 0.9 * y * y - 0.25 * x * x;                    // cupped toward the camera, curled tip
@@ -103,7 +109,7 @@
     var gl = mesh(W3, S(W3, 0.08, 10, 8), 'gloss', '#ffffff', { tr: 1, op: 0.85 }); gl.position.set(-0.1, 0.12, 0.13); gl.scale.set(1.7, 0.55, 0.35); body.add(gl);
     var rib = mesh(W3, new T.BoxGeometry(0.6, 0.03, 0.02), 'rib', '#4f8f36', { tr: 1, op: 0.8 }); rib.position.set(0.04, 0, 0.06); body.add(rib);
     var st = inkd(W3, body, new T.CylinderGeometry(0.035, 0.05, 0.26, 6), 'stem', '#6a4a2a', 1.25); st.position.set(-0.45, 0, 0); st.rotation.z = Math.PI / 2; var kn = inkd(W3, body, S(W3, 0.07, 10, 8), 'knob', '#8a5a34', 1.2); kn.position.set(-0.58, 0, 0);
-    g.userData.w = { body: body, halo: halo }; return g; });
+    g.userData.w = { body: body, halo: halo, aim: aim }; return g; });
 
   var bird = safe(function (W3, CLAY) { kk(W3); return hzBird(W3, CLAY); });
 
@@ -123,7 +129,7 @@
     g.userData.w = { h: h, ju: ju, jl: jl, dr: dr, k: 1 }; return g; });
 
   var bug = safe(function (W3, CLAY) { kk(W3); var T = W3.THREE, g = new T.Group(), b = new T.Group(); g.add(b);
-    var halo = mesh(W3, new T.CircleGeometry(0.65, 24), 'bugHalo', '#ffe27a', { tr: 1, op: 0.55, add: 1 }); halo.position.z = -0.25; g.add(halo);
+    var halo = new T.Mesh(M.hq || (M.hq = new T.PlaneGeometry(1.7, 1.7)), haloMat(W3, '#ffe27a', 0.9)); halo.frustumCulled = false; halo.renderOrder = 4; halo.scale.setScalar(0.8); g.add(halo);
     inkd(W3, b, S(W3, 0.2), 'bugBody', '#e05a2a').position.y = 0.12;
     inkd(W3, b, S(W3, 0.22), 'bugBum', '#ffe66a').position.y = -0.14;
     var e1 = mesh(W3, S(W3, 0.06, 8, 6), 'bugEye', '#ffffff'); e1.position.set(0.08, 0.18, 0.16); b.add(e1);
@@ -136,19 +142,20 @@
     if (kind === 'bird') { if (g.userData.hz) { poseBird(g, { t: t }); g.mesh.rotation.y = (+o.dir || 1) < 0 ? -1.1 : 1.1; } return; }
     var w = g.userData.w; if (!w) return;
     if (kind === 'anchor') { var q = o.grabbed ? 0.1 * Math.sin(t * 18) : 0; w.body.position.y = Math.sin(t * 2.2 + ph) * 0.05;
-      var B = 1.35; w.body.scale.set(B * (o.grabbed ? 1.18 + q : 1), B * (o.grabbed ? 0.82 - q : 1), B); w.halo.scale.setScalar(o.grabbed ? 1.5 : 1 + 0.15 * Math.sin(t * 3 + ph)); }
+      var B = 1.35, ai = !!o.aimed && !o.grabbed; if (ai) { var bo = Math.abs(Math.sin(t * 9)); B *= 1.12 + 0.1 * bo; w.body.position.y += bo * 0.12; } w.body.scale.set(B * (o.grabbed ? 1.18 + q : 1), B * (o.grabbed ? 0.82 - q : 1), B);
+      if (w.aim) { w.aim.visible = ai; if (ai) w.aim.scale.setScalar(1.25 + 0.15 * Math.sin(t * 9)); } w.halo.scale.setScalar(o.grabbed ? 1.5 : 1 + 0.15 * Math.sin(t * 3 + ph)); }
     else if (kind === 'trap') { var open = o.open === undefined ? true : !!o.open; w.k += ((open ? 1 : 0) - w.k) * (open ? 0.06 : 0.5);
       var a = w.k * (0.8 + 0.07 * Math.sin(t * 3)); w.ju.rotation.x = -a; w.jl.rotation.x = a * 0.45; w.h.rotation.z = Math.sin(t * 1.3 + ph) * 0.08; w.dr.visible = w.k > 0.5; w.dr.position.y = -0.2 - ((t * 0.8) % 1) * 0.3; }
-    else if (kind === 'bug') { var s = Math.abs(Math.sin(t * 40)); w.wl.scale.y = 0.3 + 0.5 * s; w.wr.scale.y = 0.3 + 0.5 * s; w.b.position.y = Math.sin(t * 3 + ph) * 0.1; w.halo.scale.setScalar(0.85 + 0.25 * Math.sin(t * 5 + ph)); }
+    else if (kind === 'bug') { var s = Math.abs(Math.sin(t * 40)); w.wl.scale.y = 0.3 + 0.5 * s; w.wr.scale.y = 0.3 + 0.5 * s; w.b.position.y = Math.sin(t * 3 + ph) * 0.1; w.halo.scale.setScalar(0.7 + 0.2 * Math.sin(t * 5 + ph)); }
   });
 
   var update = safe(function (t, camY) { camY = +camY || 0; var k = Math.max(0, Math.min(1, (camY - (TOP - 10)) / 14));
     if (BURST && BURST.im) { BURST.visible = k > 0.01 && k < 0.99; if (BURST.visible) { var T = KK.T, m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
       for (var i = 0; i < 40; i++) { var a = i * 2.39996, sp = 0.5 + (i % 7) / 7, d = k * 20 * sp;
-        v.set(Math.cos(a) * d, TOP + Math.sin(a) * d * 0.6 + k * 6, 1 + (i % 4)); var ss2 = 1.4 * (1 - k * 0.5);
+        v.set(Math.cos(a) * d * 1.3, TOP + Math.sin(a) * d * 0.8 + k * 8, -2 - (i % 4)); var ss2 = 1.0 * (1 - k * 0.5);
         m.compose(v, q.setFromEuler(e.set(t * 2 + a, t * 1.5 + i, a + t)), sc.set(ss2, ss2, ss2)); BURST.im.setMatrixAt(i, m); }
       BURST.im.instanceMatrix.needsUpdate = true; } }
-    if (M.flood) M.flood.material.opacity = Math.sin(k * Math.PI) * 0.65; });
+    if (M.flood) M.flood.material.opacity = Math.sin(k * Math.PI) * 0.22; });
 
   return { build: build, anchor: anchor, bird: bird, trap: trap, bug: bug, pose: pose, update: update, palette: PAL };
 })();

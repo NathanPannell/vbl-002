@@ -474,7 +474,7 @@ window.UI = (() => {
   let split3d = false;
   function overScene(g, t, age) {
     const r = result(), L = locals();
-    const two = L.length >= 2; split3d = two;
+    let md = ''; try { md = String(G().mode || ''); } catch (e) {} const two = L.length >= 2 && !/cpu|online|solo/i.test(md); split3d = two;
     if (!two) { half(g, 0, 0, W, H, !!(r && r.win), r, t, age, L[0], 0); return; }
     // same phone: P1 bottom half, P2 top half rotated 180
     const p1win = playerWins(L, 0, r), p2win = playerWins(L, 1, r);
