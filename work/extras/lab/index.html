@@ -649,7 +649,7 @@ const GAME = {
     if(this.objs3) for(const m of this.objs3) W3.remove(m); this.objs3 = [];
     const ks = this.pickKs(); if(modeDef().remote && NET.peer && NET.peer.k !== undefined && +NET.peer.k !== ks[0]) ks[1] = +NET.peer.k; players.forEach((p, i) => { p.k = ks[i] ?? i; p.col = this.colOf(p.k); });
     if(this.built && this.chK !== ks.join()) this.mkCh(ks);
-    this.left = ROUND; this.cam = 0; this.over = null; this.water = -20; this.skyT = 0; window.__game.result = null; window.__game.death = null;
+    this.left = ROUND; this.cam = 0; this.over = null; this.water = -70; this.skyT = 0; window.__game.result = null; window.__game.death = null;
     if(AC && !this.musInit){ this.musInit = true; asset('MUSIC', 'init', AC, AC.destination, { muted }); }
     asset('MUSIC', 'mute', muted); asset('MUSIC', 'start', seed);
     this.leaves = []; this.birds = []; this.bugs = [];
@@ -663,6 +663,7 @@ const GAME = {
       y += 17 + rng()*6;
     }
     const y0 = +tune.get('y'); if(y0 > 0) for(const p of players){ p.y = y0*5; p.maxY = p.y; p.ground = false; p.vy = 30; this.water = Math.min(this.water, p.y - 60); this.left = ROUND*(1 - p.y/T.FINISH*0.8); }
+    this.leaves.push({ x: 0, y: T.FINISH + 3, trap: false, goal: true });
     for(let by = T.Z1 + 25; by < T.Z2; by += 45 + rng()*20) this.birds.push({ y: by, sp: 0.8 + rng()*0.6, ph: rng()*6.28, amp: 18 + rng()*12 });
   },
   viewH(){ return W3.ok ? 160 : H / U; },
@@ -729,7 +730,7 @@ const GAME = {
     levelT = 0;
     dt = Math.min(dt, 1/30);
     this.left = Math.max(0, this.left - dt);
-    this.water = -20 + (T.FINISH + 20)*(1 - this.left/ROUND);
+    this.water = -70 + (T.FINISH + 70)*(1 - this.left/ROUND);
     const me = this.me();
     if(this.left <= 0 && !this.over) this.byFruit('time');
     for(const b of this.leaves) if(b.chomp) b.chomp = Math.max(0, b.chomp - dt*2);
@@ -814,6 +815,7 @@ const GAME = {
   },
   prop(kind){
     const g = asset('WORLD', kind === 'fruit' ? (window.WORLD && WORLD.fruit ? 'fruit' : 'bug') : kind, W3, window.CLAY); if(g){ g.userData.asset = 1; return W3.add(g); }
+    if(kind === 'goal'){ const gm = W3.mesh(this.geo.ball, W3.mat.toy('#ffe066')); return gm; }
     const mm = W3.mesh(kind === 'trap' ? this.geo.cone : this.geo.ball, this.mat[kind]);
     if(kind === 'anchor') mm.scale.set(0.8, 0.5, 0.4); else if(kind === 'trap') mm.scale.set(0.8, 0.8, 0.8); else if(kind === 'bird') mm.scale.set(0.7, 0.5, 0.5); else mm.scale.setScalar(0.5);
     return mm;
@@ -829,10 +831,11 @@ const GAME = {
   draw3d(){
     const tt = t, me = this.me(), fy = me ? (this.over && this.over.why === 'sky' ? Math.max(...players.map(q => q.y)) : me.y) : 0, lo = fy - 50, hi = fy + 170;
     // down the barrel: just behind and below, looking up the trunk at the route ahead
-    W3.cam.target((me ? me.x : 0)*S3*0.6, fy*S3 + 6, 0); W3.cam.speed(me ? Math.hypot(me.vx, me.vy)*0.12 : 0);
+    W3.cam.target((me ? me.x : 0)*S3*0.6, fy*S3 + 4, 0); W3.cam.speed(me ? Math.hypot(me.vx, me.vy)*0.12 : 0);
     const vis = (o, y) => { const on = y > lo && y < hi; if(o.m) o.m.visible = on; return on; };
     const aimO = me && me.aimOn && me.aim ? me.aim.o : null;
-    for(const l of this.leaves){ if(!vis(l, l.y)) continue; const g = this.obj3(l, l.trap ? 'trap' : 'anchor'); g.visible = true; g.position.set(l.x*S3, l.y*S3, 0);
+    for(const l of this.leaves){ if(!vis(l, l.y)) continue; const kd = l.goal ? 'goal' : l.trap ? 'trap' : 'anchor', g = this.obj3(l, kd); g.visible = true; g.position.set(l.x*S3, l.y*S3, 0);
+      if(l.goal){ if(g.userData.asset) asset('WORLD', 'pose', g, 'goal', { t: tt }); else g.scale.setScalar(2 + Math.sin(tt*4)*0.2); continue; }
       const s = aimO === l ? 1.35 + Math.sin(tt*14)*0.08 : 1;
       if(g.userData.asset){ asset('WORLD', 'pose', g, l.trap ? 'trap' : 'anchor', { t: tt, open: !l.chomp, grabbed: players.some(p => p.att === l), aimed: aimO === l }); g.scale.setScalar(s); }
       else g.scale.set(0.8*s, 0.5*s, 0.4*s); }
@@ -893,6 +896,7 @@ const NET = {
   now(){ return Date.now() + this.off; },
   code(){ const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let s = ''; for(let i = 0; i < 4; i++) s += a[Math.random()*a.length | 0]; return s; },
   link(){ return location.origin + '/?room=' + this.room; },
+  timer: setInterval(() => { try { NET.post(); } catch {} }, 250),
   open(room){
     this.room = room || this.room || this.code(); this.startAt = 0; this.peer = null; inputLock = true;
     if(!this.el){ this.el = document.createElement('div'); this.el.id = 'lobby'; document.body.appendChild(this.el);
@@ -930,7 +934,9 @@ const NET = {
     const me = GAME.me(), r = players.find(q => q.remote); if(!me || !r) return;
     if(r.net){ const age = Math.min(0.35, (performance.now() - r.net.at)/1000), tx = r.net.x + r.net.vx*age, ty = r.net.y + r.net.vy*age, k = Math.min(1, dt*12);
       r.x += (tx - r.x)*k; r.y += (ty - r.y)*k; r.vx = r.net.vx; r.vy = r.net.vy; r.att = r.net.s > 0 ? GAME.leaves[r.net.s - 1] || null : null; r.ph = r.att ? 'load' : ''; r.dir = Math.sign(r.vx) || r.dir; r.fruit = r.score = r.net.score; r.maxY = Math.max(r.maxY, r.y); }
-    this.sendT -= dt; if(this.sendT > 0 || this.busy) return; this.sendT = 0.25;
+  },
+  post(){
+    if(!modeDef().remote || state === 'title' || this.busy) return; const me = GAME.me(), r = players.find(q => q.remote); if(!me || !r) return;
     const st = GAME.over ? (GAME.over.why === 'sky' && GAME.over.win ? 'win' : 'out') : me.deadT > 0 ? 'out' : 'play';
     this.busy = true;
     this.call('pos', { st, x: me.x, y: me.y, vx: me.vx, vy: me.vy, s: me.att ? GAME.leaves.indexOf(me.att) + 1 : 0, score: me.fruit, lives: me.deadT > 0 ? 0 : 1, bugs: GAME.bugs.filter(g => g.eaten && g.by === me).map(g => g.id) })

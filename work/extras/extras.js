@@ -18,7 +18,7 @@
     function merge(W3, parts) { var T = W3.THREE, P = [], N = [], Cc = [], c = new T.Color();
       for (var i = 0; i < parts.length; i++) { var q = parts[i], g = q.geo.index ? q.geo.toNonIndexed() : q.geo.clone(); g.applyMatrix4(q.m);
         if (!g.attributes.normal) g.computeVertexNormals();
-        var pa = g.attributes.position, na = g.attributes.normal; c.set(q.col);
+        var pa = g.attributes.position, na = g.attributes.normal; if (typeof q.col !== 'function') c.set(q.col);
         for (var k = 0; k < pa.count; k++) { P.push(pa.getX(k), pa.getY(k), pa.getZ(k)); N.push(na.getX(k), na.getY(k), na.getZ(k));
           var cc = typeof q.col === 'function' ? c.set(q.col(pa.getX(k), pa.getY(k), pa.getZ(k))) : c; Cc.push(cc.r, cc.g, cc.b); } }
       var out = new T.BufferGeometry(); out.setAttribute('position', new T.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
@@ -128,6 +128,46 @@
       for (var i = 0; i < w.deb.length; i++) { var d = w.deb[i], x = ((d.x + t * d.s + 12) % 24 + 24) % 24 - 12;
         d.m.position.set(x, wave(x, d.z, t) + 0.05, d.z); d.m.rotation.y = t * 0.3 + d.p; d.m.rotation.x = Math.sin(t * 2 + d.p) * 0.12; d.m.rotation.z = Math.cos(t * 1.7 + d.p) * 0.1; } }
 
+
+    // ---------------- GOAL: golden sun-flower at the canopy top ----------------
+    function goal(W3, CLAY) {
+      try { var T = W3.THREE, g = new T.Group(), parts = [], i;
+        var petal = new T.SphereGeometry(0.5, 12, 8);
+        for (i = 0; i < 14; i++) { var a = i / 14 * Math.PI * 2;
+          parts.push({ geo: petal, m: M4(W3, Math.cos(a) * 1.55, Math.sin(a) * 1.55, -0.1, 0, 0, a, 1.9, 0.62, 0.22),
+            col: function (x, y) { return mixc(W3, '#ff9d1a', '#ffe14a', ss(1.0, 2.2, Math.hypot(x, y))); } }); }
+        for (i = 0; i < 14; i++) { var a2 = (i + 0.5) / 14 * Math.PI * 2;
+          parts.push({ geo: petal, m: M4(W3, Math.cos(a2) * 1.35, Math.sin(a2) * 1.35, -0.25, 0, 0, a2, 1.6, 0.55, 0.2), col: '#ff8a14' }); }
+        parts.push({ geo: new T.SphereGeometry(1.0, 24, 14), m: M4(W3, 0, 0, 0.05, 0, 0, 0, 1, 1, 0.38),
+          col: function (x, y, z) { var r = Math.hypot(x, y), sd = Math.sin(x * 22) * Math.sin(y * 22) > 0.3; return r > 0.82 ? '#7a3d12' : sd ? '#5a2a0e' : mixc(W3, '#ffd23a', '#c46a18', ss(0.1, 0.8, r)); } });
+        parts.push({ geo: CG(W3, 0.18, 0.24, 3.0), m: M4(W3, 0, -2.2, -0.4), col: '#4f9a2a' });
+        parts.push(leafP(W3, -0.9, -2.6, -0.3, -0.5, 6), leafP(W3, 0.9, -2.9, -0.3, 0.5, 6));
+        parts.push({ geo: SG(W3, 0.05, 8, 6), m: M4(W3, -0.35, 0.4, 0.42, 0, 0, -0.6, 5, 2.4, 1), col: '#fff6c8' });
+        var head = new T.Group(); g.add(head);
+        var fl = new T.Mesh(C.goalG || (C.goalG = merge(W3, parts)), vcMat(W3, 'goalMat', { rough: 0.35 })); fl.frustumCulled = false; head.add(fl);
+        // big warm halo behind the head
+        var hm = haloMat(W3), halo = new T.Mesh(new T.PlaneGeometry(9, 9), hm); halo.position.z = -0.6; halo.renderOrder = 2; g.add(halo);
+        // soft light shaft falling down the trunk from the flower
+        var shM = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uTime: U(W3) },
+          vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: 'uniform float uTime; varying vec2 vU; void main(){ float x = abs(vU.x - 0.5) * 2.0; float a = (1.0 - x * x) * pow(vU.y, 1.6) * (0.75 + 0.25 * sin(uTime * 1.5 + vU.y * 6.0)); gl_FragColor = vec4(vec3(1.0, 0.85, 0.45), a * 0.32); }' });
+        var shaft = new T.Mesh(new T.PlaneGeometry(4.5, 30).translate(0, -15, 0), shM); shaft.position.z = -0.8; shaft.renderOrder = 1; shaft.frustumCulled = false; g.add(shaft);
+        // sparkles orbiting the head
+        var N = 40, sp = new Float32Array(N * 3), ph = new Float32Array(N);
+        for (i = 0; i < N; i++) { var r = 2.2 + Math.random() * 2.2, aa = Math.random() * 6.28; sp[i * 3] = Math.cos(aa) * r; sp[i * 3 + 1] = Math.sin(aa) * r; sp[i * 3 + 2] = Math.random() * 0.8; ph[i] = Math.random() * 6.28; }
+        var pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(sp, 3)); pg.setAttribute('aPh', new T.BufferAttribute(ph, 1));
+        var pm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uTime: U(W3), uPx: { value: (W3.renderer && W3.renderer.getPixelRatio ? W3.renderer.getPixelRatio() : 2) * 60 } },
+          vertexShader: 'uniform float uTime, uPx; attribute float aPh; varying float vA; void main(){ float t = uTime * 0.4 + aPh; vec3 p = position; float c = cos(uTime*0.25), s = sin(uTime*0.25); p.xy = mat2(c,-s,s,c) * p.xy; p.y += sin(t*2.0)*0.3; vA = 0.5 + 0.5 * sin(uTime * 3.0 + aPh * 5.0); vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = uPx * (0.6 + vA) / -mv.z; gl_Position = projectionMatrix * mv; }',
+          fragmentShader: 'varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); float st = max(0.0, 1.0 - abs(d.x) * 9.0) * max(0.0, 1.0 - abs(d.y) * 2.2) + max(0.0, 1.0 - abs(d.y) * 9.0) * max(0.0, 1.0 - abs(d.x) * 2.2); float a = (exp(-r * r * 30.0) + st) * vA; gl_FragColor = vec4(1.0, 0.92, 0.6, a); }' });
+        var pts = new T.Points(pg, pm); pts.frustumCulled = false; pts.renderOrder = 3; g.add(pts);
+        g.userData = { kind: 'goal', head: head, halo: halo, shaft: shaft }; return g;
+      } catch (e) { warn(e); return null; }
+    }
+    function poseGoal(g, o) { var w = g.userData, t = (o && +o.t) || 0; if (!w.head) return;
+      w.head.rotation.z = t * 0.25; var p = 1 + 0.05 * Math.sin(t * 2.2); w.head.scale.setScalar(p);
+      w.head.rotation.x = Math.sin(t * 0.9) * 0.08; w.halo.scale.setScalar(1 + 0.12 * Math.sin(t * 2.2)); }
+
+    WORLD.goal = goal;
     WORLD.fruit = fruit;
     WORLD.water = water;
     var base = WORLD.pose;
@@ -135,6 +175,8 @@
       try {
         var k = g && g.userData && g.userData.kind;
         if (k === 'fruit') { poseFruit(g, s); return; }
+        if (k === 'goal') { poseGoal(g, s); return; }
+        if (kind === 'goal') return;
         if (kind === 'water' || k === 'water') { if (k === 'water') poseWater(g, s); return; }
       } catch (e) { warn(e); return; }
       return base && base.apply(this, arguments);

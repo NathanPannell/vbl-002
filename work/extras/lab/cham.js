@@ -436,7 +436,7 @@
 // ---------- 3D (CLAY) chameleon: build(W3, CLAY, k) -> Group, pose(g, s) -> true (draws its own tongue). Never throws. ----------
 (function () {
   if (!window.CHAM) return;
-  var COLS = window.CHAM.cols, INK = '#2b1a12', TONG = ['#ff6f96', '#ffa23a', '#ff6f96', '#ff6f96', '#ff6f96', '#ff6f96'];
+  var COLS = window.CHAM.cols, INK = '#2b1a12', TONG = ['#ff3f8a', '#ff3f8a', '#ff3f8a', '#ff3f8a', '#ff3f8a', '#ff3f8a'];
   var SZ = 1.5, NT = 6, NG = 10;
   var EA = [0.45, 0.2, 0.11], EB = [0.64, 0.27, -0.05], RA = 0.155, RB = 0.135, D0 = [0.22, 0.12, 0.97];
   var MR = [0.68, -0.04, 0.02];
@@ -514,11 +514,11 @@
     [[-0.62, 0.34, 0.15], [-0.75, 0.02, 0.28], [-0.6, -0.3, 0.12]].forEach(function (q) { K.ell('fx', [0.2, 0.016, 0.016], { at: q, seg: [10, 4], col: '#ffffff', gloss: 1 }); });
     // tongue segments (unit length along +x) + sticky splat tip
     var tc = TONG[ki];
-    for (var g2 = 0; g2 < NG; g2++) { K.cyl('tg' + g2, 0.042, 0.042, 1, { at: [0.5, 0, 0], rot: [0, 0, -Math.PI / 2], open: true, seg: [10], col: tc, gloss: 0.6 }); K.sph('tg' + g2, 0.042, { seg: [10, 6], col: tc, gloss: 0.6 }); }
-    K.ell('tip', [0.1, 0.1, 0.05], { seg: [14, 8], col: '#ff4f86', gloss: 1 });
-    for (var b = 0; b < 6; b++) { var ba = b / 6 * 6.283; K.sph('tip', 0.04, { at: [Math.cos(ba) * 0.1, Math.sin(ba) * 0.1, 0], seg: [8, 6], col: '#ff4f86', gloss: 1 }); }
+    for (var g2 = 0; g2 < NG; g2++) { K.cyl('tg' + g2, 0.042, 0.042, 1, { at: [0.5, 0, 0], rot: [0, 0, -Math.PI / 2], open: true, seg: [12], col: tc, gloss: 1 }); K.sph('tg' + g2, 0.042, { seg: [12, 8], col: tc, gloss: 1 }); }
+    K.ell('tip', [0.12, 0.12, 0.09], { seg: [16, 12], col: '#ff2f7a', gloss: 1 });
+    for (var b = 0; b < 6; b++) { var ba = b / 6 * 6.283; K.sph('tip', 0.045, { at: [Math.cos(ba) * 0.11, Math.sin(ba) * 0.11, 0], seg: [8, 6], col: '#ff2f7a', gloss: 1 }); }
     var ch = K.build({ size: SZ });
-    hull(ch, T, CLAY);
+    hull(ch, T, CLAY, ch.userData.clay.byName.tg0, ch.userData.clay.byName['tg' + (NG - 1)]);
     var grp = new T.Group(); grp.add(ch);
     var geo = ch.mesh.geometry, ca = geo.attributes.color;
     grp.userData.ch = ch; grp.userData.tris = K.tris; grp.userData.k = ki;
@@ -530,11 +530,11 @@
     ['lidA', 'lidB', 'dzA', 'dzB', 'fx'].forEach(function (n) { setB(ch, n, [0, 0, 0], [0.001, 0.001, 0.001], [0, 0, 0]); });
     return grp;
   }
-  function hull(ch, T, CLAY) {
+  function hull(ch, T, CLAY, p0, p1) {
     try {
       var U = ch.userData.clay, NB = U.mats.length;
-      var ink = new T.ShaderMaterial({ side: T.BackSide, uniforms: { uBone: { value: U.mats }, uW: { value: 0.016 }, uC: { value: new T.Color(INK) } },
-        vertexShader: 'uniform mat4 uBone[' + NB + ']; uniform float uW; attribute float aPart;\nvoid main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)).xyz; vec3 n = normalize(mat3(B) * normal);\n float s = clamp(length(B[1].xyz), 0.0, 1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(p + n * uW * s, 1.0); }',
+      var ink = new T.ShaderMaterial({ side: T.BackSide, uniforms: { uBone: { value: U.mats }, uW: { value: 0.016 }, uC: { value: new T.Color(INK) }, uP0: { value: p0 == null ? -9 : p0 - 0.5 }, uP1: { value: p1 == null ? -9 : p1 + 0.5 } },
+        vertexShader: 'uniform mat4 uBone[' + NB + ']; uniform float uW, uP0, uP1; attribute float aPart;\nvoid main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)).xyz; vec3 n = normalize(mat3(B) * normal);\n float s = clamp(length(B[1].xyz), 0.0, 1.0); if (aPart > uP0 && aPart < uP1) s = 0.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(p + n * uW * s, 1.0); }',
         fragmentShader: 'uniform vec3 uC; void main(){ gl_FragColor = vec4(uC, 1.0); }' });
       var m = new T.Mesh(ch.mesh.geometry, ink); m.frustumCulled = false; m.castShadow = false; ch.add(m);
     } catch (e) {}
@@ -587,7 +587,7 @@
       P('torso', { rot: [0, 0, rot], scl: [1 + e, 1 / (1 + e * 0.7), 1 / (1 + e * 0.7)], k: 260, z: 0.35 });
       legs = { lFN: 1.3 + 0.2 * Math.sin(t * 16), lFF: 1.1, lBN: -1.3 + 0.2 * Math.sin(t * 16 + 2), lBF: -1.1 }; lk = 300;
       curl = 0.08; jaw = -0.45; la = [0.2, 1];
-      if (mood === 'win') { jaw = -0.55; legs = { lFN: 2.2, lFF: 2.0, lBN: -2.0, lBF: -1.8 }; rot = 0.3; P('torso', { rot: [0, 0, 0.3 + 0.05 * Math.sin(t * 3)], scl: [1.05, 0.97, 0.97], k: 200, z: 0.4 }); }
+      if (mood === 'win') { jaw = -0.55; legs = { lFN: 2.2, lFF: 2.0, lBN: -2.0, lBF: -1.8 }; rot = 0.3; P('torso', { rot: [0.35 * Math.sin(t * 2.4), 0.2 * Math.sin(t * 1.2), 0.3 + 0.12 * Math.sin(t * 3)], pos: [0, 0.08 * Math.sin(t * 2.4), 0], scl: [1.05, 0.97, 0.97], k: 200, z: 0.4 }); legs.lFN += 0.3 * Math.sin(t * 9); legs.lFF += 0.3 * Math.sin(t * 9 + 1); la = [1, 0.3]; }
     } else if (st === 'swing') {
       rot = A ? Math.atan2(A[1], A[0]) * 0.85 : 0.6;
       P('torso', { rot: [0, 0, rot], scl: [1 + 0.08 * sp, 1, 1], k: 240, z: 0.32 });
@@ -606,7 +606,11 @@
       legs = { lFN: 0.1 * Math.sin(t * 1.7), lFF: -0.1 * Math.sin(t * 1.7), lBN: -0.08 * Math.sin(t * 1.7 + 1), lBF: 0.08 * Math.sin(t * 1.7 + 1) };
       la = mood === 'lose' ? la : [Math.cos(t * 0.7) * 0.8 + 0.4, Math.sin(t * 0.9) * 0.5];
     }
-    if (mood !== 'lose') P('skull', { rot: [st === 'idle' ? 0.12 * Math.sin(t * 0.7) : 0, st === 'idle' ? 0.35 * Math.sin(t * 0.55 + 1) : 0, st === 'swing' ? 0.15 + 0.1 * Math.sin(t * 3) : st === 'fly' ? -0.15 : 0.1 * Math.sin(t * 1.1)], k: 140, z: 0.4 });
+    var glance = 0;
+    if (mood === 'home') { var gp = (t + g.userData.k * 2.1) % 4.4; glance = gp < 1.1 ? Math.sin(gp / 1.1 * Math.PI) : 0;
+      if (glance > 0.2) { la = [1, 0.15]; } }
+    if (mood === 'home') P('skull', { rot: [0.35 * Math.sin(t * 1.3) + 0.25 * glance, 0.3 * Math.sin(t * 0.6) * (1 - glance), 0.18 * Math.sin(t * 0.9) + 0.2 * glance], k: 160, z: 0.35 });
+    else if (mood !== 'lose') P('skull', { rot: [st === 'idle' ? 0.12 * Math.sin(t * 0.7) : 0, st === 'idle' ? 0.35 * Math.sin(t * 0.55 + 1) : 0, st === 'swing' ? 0.15 + 0.1 * Math.sin(t * 3) : st === 'fly' ? -0.15 : 0.1 * Math.sin(t * 1.1)], k: 140, z: 0.4 });
     if (load > 0.02 && st !== 'dead') { // slingshot charge: crouch, squash, coil, tremble, eyes locked
       var tr = Math.sin(t * 45) * 0.025 * load;
       P('torso', { rot: [0, 0, rot + tr], pos: [0, -0.1 * load, 0], scl: [1 + 0.22 * load, 1 - 0.3 * load, 1 + 0.18 * load], k: 320, z: 0.5 });
@@ -623,7 +627,7 @@
     var phi = Math.atan2(la[1], la[0]) - rot;
     P('eyA', { rot: [-Math.sin(phi) * 0.38, Math.cos(phi) * 0.32, 0], k: 500, z: 0.55 });
     var wi = Math.floor(t * 1.2 + g.userData.k * 0.37), wa = Math.sin(wi * 12.9898 + g.userData.k) * 43758.5; wa = (wa - Math.floor(wa)) * 6.283;
-    if (load > 0.3 && st !== 'dead') P('eyB', { rot: [-Math.sin(phi) * 0.38, Math.cos(phi) * 0.32, 0], k: 700, z: 0.5 }); else P('eyB', { rot: [-Math.sin(wa) * 0.42, Math.cos(wa) * 0.42, 0], k: 700, z: 0.5 });
+    if ((load > 0.3 || glance > 0.2) && st !== 'dead') P('eyB', { rot: [-Math.sin(phi) * 0.38, Math.cos(phi) * 0.32, 0], k: 700, z: 0.5 }); else P('eyB', { rot: [-Math.sin(wa) * 0.42, Math.cos(wa) * 0.42, 0], k: 700, z: 0.5 });
     var blink = ((t + g.userData.k * 1.3) % 3.3) < 0.12 ? 1 : 0;
     var lv = dz ? 0.001 : Math.max(blink, lid > 0 ? lid : 0.02);
     var lvB = Math.max(lv, blink), wa1 = lv > 0.06 ? 1 : 0.001, wb1 = lvB > 0.06 ? 1 : 0.001;
@@ -639,7 +643,7 @@
     else if (S.lastA && tAge < 0.12 && st !== 'dead') { var r2 = 1 - tAge / 0.12; B = [M.x + (S.lastA[0] - M.x) * r2 * r2, M.y + (S.lastA[1] - M.y) * r2 * r2, M.z + (S.lastA[2] - M.z) * r2 * r2]; wob = 0; snapT = true; }
     else if (st === 'dead') { B = [M.x + 0.15 + 0.08 * Math.sin(t * 6), M.y - 0.45, M.z + 0.05]; wob = 0.08; }
     else if (mood === 'win') { B = [M.x - 0.9, M.y + 0.15, M.z + 0.1]; wob = 0.12; flap = true; }
-    else if (st === 'idle') { var fl = (t + g.userData.k * 0.9) % 4.6; if (fl < 0.35) { var ee = Math.sin(fl / 0.35 * Math.PI); var fd = [Math.cos(rot), Math.sin(rot)]; B = [M.x + fd[0] * 0.45 * ee, M.y + fd[1] * 0.45 * ee - 0.03, M.z]; wob = 0.05; } }
+    else if (st === 'idle') { var fl = (t + g.userData.k * 0.9) % (mood === 'home' ? 3.2 : 4.6); if (mood === 'home' && fl < 0.35) rot += 0.5 * Math.sin(fl / 0.35 * Math.PI); if (fl < 0.35) { var ee = Math.sin(fl / 0.35 * Math.PI); var fd = [Math.cos(rot), Math.sin(rot)]; B = [M.x + fd[0] * 0.45 * ee, M.y + fd[1] * 0.45 * ee - 0.03, M.z]; wob = 0.05; } }
     if (B) {
       var dx = B[0] - M.x, dy = B[1] - M.y, dzz = B[2] - M.z, L = Math.hypot(dx, dy, dzz) || 1e-3, px = -dy / L, py = dx / L;
       var th = Math.max(0.45, Math.min(1.15, 1.25 - L * 0.06)) * (snapT ? 0.6 : 1), pts = [];

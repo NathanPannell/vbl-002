@@ -642,7 +642,7 @@
       if (splat && !S.stuck) { S.stuck = true; kick(ch, 'torso', [0.66, 1.38, 1.38]); } }
     else if (S.lastA && tAge < 0.12 && st !== 'dead') { var r2 = 1 - tAge / 0.12; B = [M.x + (S.lastA[0] - M.x) * r2 * r2, M.y + (S.lastA[1] - M.y) * r2 * r2, M.z + (S.lastA[2] - M.z) * r2 * r2]; wob = 0; snapT = true; }
     else if (st === 'dead') { B = [M.x + 0.15 + 0.08 * Math.sin(t * 6), M.y - 0.45, M.z + 0.05]; wob = 0.08; }
-    else if (mood === 'win') { B = [M.x - 0.9, M.y + 0.15, M.z + 0.1]; wob = 0.12; flap = true; }
+    else if (mood === 'win') { B = [M.x - 0.35, M.y + 0.75 + 0.08 * Math.sin(t * 5), M.z + 0.4]; wob = 0.18; flap = true; }
     else if (st === 'idle') { var fl = (t + g.userData.k * 0.9) % (mood === 'home' ? 3.2 : 4.6); if (mood === 'home' && fl < 0.35) rot += 0.5 * Math.sin(fl / 0.35 * Math.PI); if (fl < 0.35) { var ee = Math.sin(fl / 0.35 * Math.PI); var fd = [Math.cos(rot), Math.sin(rot)]; B = [M.x + fd[0] * 0.45 * ee, M.y + fd[1] * 0.45 * ee - 0.03, M.z]; wob = 0.05; } }
     if (B) {
       var dx = B[0] - M.x, dy = B[1] - M.y, dzz = B[2] - M.z, L = Math.hypot(dx, dy, dzz) || 1e-3, px = -dy / L, py = dx / L;

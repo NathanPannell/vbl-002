@@ -19,7 +19,7 @@ const VIEW = Q.get('view') || 'game', FIX = +(Q.get('t') || 0);
 const L = [ // [k, x, y, state opts]
   [0, -3.5, 6, { state: 'idle' }], [1, 0, 6, { state: 'swing', tongue: { x: 1.2, y: 3.2, z: -0.4 }, speed: 0.5, ang: 0.3 }], [0, 3.5, 6, { state: 'fly', speed: 1 }],
   [1, -3.5, 2, { state: 'fly', speed: 0.3, glow: true }], [0, 0, 2, { state: 'dead', cause: 'fall' }], [1, 3.5, 2, { state: 'swing', dir: -1, tongue: { x: -2.5, y: 2.5, z: -0.4 }, speed: 0.9 }],
-  [0, -3.5, -2, { mood: 'win' }], [1, 0, -2, { mood: 'lose' }], [0, 3.5, -2, { state: 'swing', load: 1, tongue: { x: 0.5, y: 3, z: -0.4 } }]];
+  [0, -3.5, -2, { mood: 'win' }], [1, 0, -2, { mood: 'home', dir: -1 }], [0, 3.5, -2, { state: 'swing', load: 1, tongue: { x: 0.5, y: 3, z: -0.4 } }]];
 let gs = [];
 W3.look('clay', { override: { sky: ['#7fd3ff', '#e9fbff'], ground: '#6b8f3a', accent: '#ffe066', ink: '#2a3a1a' } });
 W3.go(() => { W3.lit();
