@@ -374,7 +374,7 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
     var bank = add(inst(T, k.geo.bank, k.mat.bank, [{ x: 0, y: -0.5, z: -30, sx: 300, sy: 1, sz: 140 }]));
     var trunks = [], cards = [], ferns = [], vines = [], shafts = [], limbs = [], roots = [];
     // main trunk (the climb), behind the play plane
-    var tw = 5.6; trunks.push({ x: 0, y: -0.4, z: -tw - 2.5, sx: tw / 0.42 * 0.98, sy: TOP + 6, sz: tw / 0.42 * 0.98, col: new T.Color(PAL.trunk).multiplyScalar(0.82) });
+    var tw = 4.8; trunks.push({ x: 0, y: -0.4, z: -tw - 2.5, sx: tw / 0.42 * 0.98, sy: TOP + 6, sz: tw / 0.42 * 0.98, col: new T.Color(PAL.trunk).multiplyScalar(0.74) });
     // side + far trees
     for (var s = -1; s <= 1; s += 2) for (i = 0; i < 9; i++) { var far = i > 3, x = s * (far ? 24 + r() * 40 : 15 + r() * 8), z = far ? -30 - r() * 50 : -8 - r() * 12, w = (far ? 2.5 : 2) + r() * 1.5;
       trunks.push({ x: x, y: -0.5, z: z, sx: w, sy: TOP + 12, sz: w, ry: r() * 6, col: new T.Color(far ? PAL.trunkFar : (r() < 0.5 ? PAL.trunk : PAL.trunk2)) });
@@ -399,7 +399,7 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
         for (var j = 0; j < q.count; j++) { var x = q.getX(j), z = q.getZ(j), y = q.getY(j), a = Math.atan2(z, x);
           var rr = 1 + 0.045 * Math.pow(Math.abs(Math.sin(a * 11 + Math.sin(y * 9) * 0.6)), 0.6) + 0.02 * Math.sin(a * 23 + y * 40) + 0.03 * Math.sin(y * 13 + a * 3);
           q.setXYZ(j, x * rr, y, z * rr); } gg.computeVertexNormals(); return gg; })();
-      k.mat.mainTrunk = k.solid('#ffffff', { bark: true, moss: true, rim: 0.8, ao: 0.4, paint: 0.3 }); }
+      k.mat.mainTrunk = k.solid('#ffffff', { bark: true, rim: 0.8, ao: 0.4, paint: 0.3 }); k.mat.mainTrunk.uniforms.uNear.value = 30; k.mat.mainTrunk.uniforms.uFar.value = 170; }
     var tMain = trunks.shift();
     add(inked(T, add(inst(T, k.geo.mainTrunk, k.mat.mainTrunk, [tMain])), k.mat.ink));
     // knots + stubby side branches poking toward the camera (from the trunk edges, outside the swing lane centre)

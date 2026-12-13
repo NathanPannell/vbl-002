@@ -379,19 +379,16 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
     for (var s = -1; s <= 1; s += 2) for (i = 0; i < 9; i++) { var far = i > 3, x = s * (far ? 24 + r() * 40 : 15 + r() * 8), z = far ? -30 - r() * 50 : -8 - r() * 12, w = (far ? 2.5 : 2) + r() * 1.5;
       trunks.push({ x: x, y: -0.5, z: z, sx: w, sy: TOP + 12, sz: w, ry: r() * 6, col: new T.Color(far ? PAL.trunkFar : (r() < 0.5 ? PAL.trunk : PAL.trunk2)) });
       for (var c = 0; c < 6; c++) { var yy = 20 + c / 5 * (TOP - 10) + r() * 6; if (yy < 34 && r() < 0.6) continue;
-        clump(T, r, cards, x - s * 2, yy, z + 1, 3.6, 2.2, 3, yy > 70 ? 18 : 9, 2.2, 3.4); } }
+        clump(T, r, cards, x + s * 1.5, yy, z - 1, 3.2, 2, 2.6, yy > 70 ? 12 : 6, 2.0, 3.0); } }
     // branch zone: mossy limbs reaching out from the trunk with leafy tips and hanging vines
     for (i = 0; i < 10; i++) { s = i % 2 ? 1 : -1; var ly = 34 + i * 3.6 + r() * 2, len = 10 + r() * 6, ang = s * (0.25 + r() * 0.2);
       limbs.push({ x: s * (tw * 0.6 + len / 2 * Math.cos(ang)), y: ly + len / 2 * Math.sin(Math.abs(ang)), z: -3.5, sx: 1, sy: len, sz: 1, rz: -s * (Math.PI / 2 - Math.abs(ang)), col: new T.Color(PAL.log) });
       var ex = s * (tw * 0.6 + len * Math.cos(ang)), ey = ly + len * Math.sin(Math.abs(ang));
-      clump(T, r, cards, ex, ey + 0.5, -3.5, 2.6, 1.6, 2, 14, 1.6, 2.6);
-      clump(T, r, cards, ex * 0.7, ey - 1, -3.2, 1.6, 1, 1.4, 6, 1.2, 1.8);
+      clump(T, r, cards, ex + s * 1.5, ey + 0.5, -4, 2, 1.2, 1.6, 8, 1.4, 2.2);
       vines.push({ x: ex * 0.8, y: ey, z: -3, sx: 1, sy: 5 + r() * 6, sz: 1, col: '#ffffff' }); }
     // bushes hugging the trunk low, denser canopy up top (behind and at the edges, never in the swing space)
-    for (i = 0; i < 10; i++) { s = i % 2 ? 1 : -1; clump(T, r, cards, s * (tw - 1 + r() * 2), 4 + r() * 26, -2.5, 1.5, 1, 1.2, 7, 1.0, 1.6); }
-    for (i = 0; i < 26; i++) { var cy = 70 + r() * (TOP - 66), cx = (r() - 0.5) * 34; if (Math.abs(cx) < 9) cx = (cx < 0 ? -1 : 1) * (9 + r() * 6);
-      clump(T, r, cards, cx, cy, -2 - r() * 8, 3.5, 2.2, 2.8, 20, 2, 3.2); }
-    for (i = 0; i < 12; i++) clump(T, r, cards, (r() - 0.5) * 26, TOP - 4 + r() * 6, -6 - r() * 6, 4, 2, 3, 18, 2.2, 3.4);   // canopy roof behind the top
+    for (i = 0; i < 16; i++) { var cy = 70 + r() * (TOP - 66), cx = (i % 2 ? 1 : -1) * (15 + r() * 10);
+      clump(T, r, cards, cx, cy, -6 - r() * 8, 3, 2, 2.4, 12, 1.8, 2.8); }
     for (i = 0; i < 16; i++) { s = i % 2 ? 1 : -1; ferns.push({ x: s * (5 + r() * 18), y: 0.1, z: -2 - r() * 14, sx: 1.5 + r(), sy: 1.4 + r(), sz: 1.5 + r(), ry: r() * 6, col: new T.Color(PAL.fern).multiplyScalar(0.85 + r() * 0.3) }); }
     for (i = 0; i < 8; i++) { var a = i / 8 * Math.PI - Math.PI; roots.push({ x: Math.cos(a) * 2, y: -0.3, z: -tw - 2.5 - Math.sin(a) * 2, sx: 4, sy: 1.4, sz: 4, ry: i * 0.8, col: new T.Color(PAL.trunk2) }); }
     for (i = 0; i < 9; i++) { s = i % 2 ? 1 : -1; shafts.push({ x: s * (4 + r() * 10), y: 20 + i * 10, z: -4 - r() * 6, sx: 3 + r() * 3, sy: 30, sz: 1, rx: -0.2, rz: s * (0.3 + r() * 0.2) }); }
@@ -406,8 +403,8 @@ void main(){ mat4 B = uBone[int(aPart + 0.5)]; vec3 p = (B * vec4(position, 1.0)
     var knots = [], stubs = [];
     for (i = 0; i < 18; i++) { var ka = (r() - 0.5) * 1.6, kyy = 3 + r() * (TOP - 6), R0 = tw * 1.0; knots.push({ x: Math.sin(ka) * R0, y: kyy, z: -tw - 2.5 + Math.cos(ka) * R0, sx: 0.5 + r() * 0.4, sy: 0.8 + r() * 0.5, sz: 0.3, ry: ka, col: new T.Color('#4a2818') }); }
     for (i = 0; i < 7; i++) { s = i % 2 ? 1 : -1; var sa = s * (0.85 + r() * 0.3), syy = 10 + i * 13 + r() * 5, sx0 = Math.sin(sa) * tw, sz0 = -tw - 2.5 + Math.cos(sa) * tw;
-      stubs.push({ x: sx0 + s * 0.6, y: syy, z: sz0 + 0.9, sx: 0.8, sy: 2.6, sz: 0.8, rx: 1.2, rz: -s * 0.5, col: new T.Color(PAL.log) });
-      clump(T, r, cards, sx0 + s * 1.3, syy + 0.6, sz0 + 2.0, 1.1, 0.7, 0.8, 7, 0.9, 1.4); }
+      stubs.push({ x: sx0 + s * 0.8, y: syy, z: sz0 + 0.3, sx: 0.7, sy: 2.0, sz: 0.7, rx: 0.4, rz: -s * 1.1, col: new T.Color(PAL.log) });
+}
     if (!k.geo.knot) k.geo.knot = new T.SphereGeometry(1, 12, 8);
     add(inst(T, k.geo.knot, k.mat.trunk, knots));
     add(inked(T, add(inst(T, k.geo.limb, k.mat.log, stubs)), k.mat.ink));

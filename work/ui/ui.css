@@ -30,3 +30,5 @@ body.uk #modes button{border:3px solid #2b1a12!important;border-radius:999px!imp
 /* HUD + toasts in the display font, warm */
 body.uk #toast{color:#ffd23f}
 body.uk .sc{color:#fff3b0}
+/* end screens: no share button */
+#share{display:none!important}
