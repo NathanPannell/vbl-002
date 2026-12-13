@@ -6,6 +6,7 @@
 <canvas id="c"></canvas><div id="scr"><div id="sx"><h1 class="logo">x</h1></div><div id="sn"></div><div id="acts"><button id="play" class="btn"></button></div><p id="st"></p></div>
 <script src="../../world.js"></script><script src="../../cham.js"></script>
 <script>
+try { localStorage.setItem('tt-howto','1'); } catch (e) {}
 const q = new URLSearchParams(location.search), S = q.get('s') || 'title';
 const pl = [{ k: +(q.get('k')||0), maxY: 412, lives: 2 }]; if (q.get('two')) pl.push({ k: 1, maxY: 380, lives: 1 });
 window.__game = { state: S === 'death' ? 'play' : S, players: pl, t: 3, result: { win: q.get('win') === '1', why: q.get('why') || 'sky', me: 412, them: 380 } };

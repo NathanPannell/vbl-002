@@ -581,7 +581,7 @@
     var age = t - S.since, tAge = t - S.tSince;
     // colour shift + chain glow
     tint(g, CL, Math.round(Math.min(1, sp + (s.glow ? 0.25 : 0)) * 10));
-    try { var u = ch.mesh.material.userData.clay; if (u) u.uGlow.value = s.glow ? 0.45 + 0.25 * Math.sin(t * 12) : 0; } catch (e) {}
+    try { var u = ch.mesh.material.userData.clay; if (u) u.uGlow.value = s.glow ? 0.45 + 0.25 * Math.sin(t * 12) : s.bask ? 0.3 + 0.08 * Math.sin(t * 1.2) : 0; } catch (e) {}
     // body
     var rot = 0, curl = 1, br = Math.sin(t * 3);
     var legs = { lFN: 0, lFF: 0, lBN: 0, lBF: 0 }, lk = 200, jaw = 0, lid = -1, dz = false, la = [1, 0];
@@ -634,6 +634,9 @@
     var wi = Math.floor(t * 1.2 + g.userData.k * 0.37), wa = Math.sin(wi * 12.9898 + g.userData.k) * 43758.5; wa = (wa - Math.floor(wa)) * 6.283;
     if ((load > 0.3 || glance > 0.2) && st !== 'dead') P('eyB', { rot: [-Math.sin(phi) * 0.38, Math.cos(phi) * 0.32, 0], k: 700, z: 0.5 }); else P('eyB', { rot: [-Math.sin(wa) * 0.42, Math.cos(wa) * 0.42, 0], k: 700, z: 0.5 });
     var blink = ((t + g.userData.k * 1.3) % 3.3) < 0.12 ? 1 : 0;
+    var stam = typeof s.stamina === 'number' && isFinite(s.stamina) ? s.stamina : 1, tired = st !== 'dead' && stam < 0.25 ? (0.25 - stam) / 0.25 : 0;
+    if (tired > 0) { lid = Math.max(lid, 0.35 + 0.25 * tired); P('torso', { pos: [0.015 * tired * Math.sin(t * 50), 0, 0], k: 600, z: 0.3 }); }
+    if (s.bask && st !== 'dead') { lid = 0.98; P('jaw', { rot: [0, 0, -0.12], k: 200, z: 0.5 }); }
     var lv = dz ? 0.001 : Math.max(blink, lid > 0 ? lid : 0.02);
     var lvB = Math.max(lv, blink), wa1 = lv > 0.06 ? 1 : 0.001, wb1 = lvB > 0.06 ? 1 : 0.001;
     P('lidA', { scl: [wa1, lv > 0.06 ? lv : 0.001, wa1], k: 900, z: 0.7 }); P('lidB', { scl: [wb1, lvB > 0.06 ? lvB : 0.001, wb1], k: 900, z: 0.7 });

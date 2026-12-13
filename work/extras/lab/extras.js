@@ -140,13 +140,14 @@
         for (i = 0; i < 14; i++) { var a2 = (i + 0.5) / 14 * Math.PI * 2;
           parts.push({ geo: petal, m: M4(W3, Math.cos(a2) * 1.35, Math.sin(a2) * 1.35, -0.25, 0, 0, a2, 1.6, 0.55, 0.2), col: '#b83400' }); }
         parts.push({ geo: new T.SphereGeometry(1.0, 24, 14), m: M4(W3, 0, 0, 0.05, 0, 0, 0, 1, 1, 0.38),
-          col: function (x, y, z) { var r = Math.hypot(x, y), sd = Math.sin(x * 22) * Math.sin(y * 22) > 0.3; return r > 0.85 ? '#7a2e0a' : sd && r > 0.35 ? '#9a4a10' : mixc(W3, '#fff07a', '#ff9a1a', ss(0.0, 0.75, r)); } });
+          col: function (x, y, z) { var r = Math.hypot(x, y), sd = Math.sin(x * 22) * Math.sin(y * 22) > 0.3; return r > 0.88 ? '#b8560c' : sd && r > 0.45 ? '#e0861a' : mixc(W3, '#fff6a0', '#ffb81a', ss(0.0, 0.8, r)); } });
         parts.push({ geo: CG(W3, 0.18, 0.24, 3.0), m: M4(W3, 0, -2.2, -0.4), col: '#4f9a2a' });
         parts.push(leafP(W3, -0.6, -2.7, -0.3, -0.5, 3.2), leafP(W3, 0.6, -3.1, -0.3, 0.5, 3.2));
         parts.push({ geo: SG(W3, 0.05, 8, 6), m: M4(W3, -0.35, 0.4, 0.42, 0, 0, -0.6, 5, 2.4, 1), col: '#fff6c8' });
         var head = new T.Group(); g.add(head);
         var fl = new T.Mesh(C.goalG || (C.goalG = merge(W3, parts)), vcMat(W3, 'goalMat', { rough: 0.35 })); fl.frustumCulled = false; head.add(fl);
         // big warm halo behind the head
+        var core = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), haloMat(W3)); core.position.z = 0.5; core.renderOrder = 4; head.add(core);
         var hm = haloMat(W3), halo = new T.Mesh(new T.PlaneGeometry(11, 11), hm); halo.position.z = -0.6; halo.scale.setScalar(1.2); halo.renderOrder = 2; g.add(halo);
         // soft light shaft falling down the trunk from the flower
         var shM = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uTime: U(W3) },
@@ -168,6 +169,34 @@
       w.head.rotation.z = t * 0.25; var p = 1 + 0.05 * Math.sin(t * 2.2); w.head.scale.setScalar(p);
       w.head.rotation.x = Math.sin(t * 0.9) * 0.08; w.halo.scale.setScalar(1 + 0.12 * Math.sin(t * 2.2)); }
 
+    // ---------------- SUNBEAM: sunlit resting branch with a warm shaft and motes ----------------
+    function sunbeam(W3, CLAY) {
+      try { var T = W3.THREE, g = new T.Group(), i;
+        var geo = C.sbG || (C.sbG = merge(W3, [
+          { geo: new T.CylinderGeometry(0.28, 0.4, 3.4, 10), m: M4(W3, 0, 0, 0, 0, 0, Math.PI / 2 - 0.08), col: function (x, y, z) { return y > 0.18 ? '#8ab84a' : (Math.sin(x * 9 + z * 5) > 0.6 ? '#6a3c20' : '#8a5530'); } },
+          { geo: new T.CylinderGeometry(0.1, 0.16, 0.9, 6), m: M4(W3, 0.9, 0.35, 0, 0, 0, -0.7), col: '#7a4a2a' },
+          leafP(W3, 1.25, 0.72, 0, -0.3, 2.2), leafP(W3, -1.55, 0.22, 0.1, 0.4, 2.0), leafP(W3, 0.55, 0.62, -0.2, 0.6, 1.6)]));
+        var br = new T.Mesh(geo, vcMat(W3, 'sbMat', { rough: 0.6 })); br.frustumCulled = false; g.add(br);
+        var uA = { value: 0.35 };
+        var shM = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uTime: U(W3), uA: uA },
+          vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: 'uniform float uTime, uA; varying vec2 vU; void main(){ float e = sin(vU.x * 3.14159); float a = e * e * smoothstep(0.0, 0.25, vU.y) * smoothstep(1.0, 0.55, vU.y) * (0.8 + 0.2 * sin(uTime * 1.7 + vU.y * 5.0 + vU.x * 9.0)); gl_FragColor = vec4(1.0, 0.82, 0.42, a * uA); }' });
+        var cone = new T.Mesh(new T.CylinderGeometry(0.5, 1.8, 7, 20, 1, true).translate(0, 3.3, 0), shM); cone.rotation.z = -0.25; cone.position.set(0.4, 0.2, -0.2); cone.frustumCulled = false; cone.renderOrder = 2; g.add(cone);
+        var N = 24, sp = new Float32Array(N * 3), ph = new Float32Array(N);
+        for (i = 0; i < N; i++) { sp[i * 3] = (Math.random() - 0.5) * 2.6; sp[i * 3 + 1] = Math.random() * 5; sp[i * 3 + 2] = (Math.random() - 0.5) * 1.2; ph[i] = Math.random() * 6.28; }
+        var pg = new T.BufferGeometry(); pg.setAttribute('position', new T.BufferAttribute(sp, 3)); pg.setAttribute('aPh', new T.BufferAttribute(ph, 1));
+        var pm = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uTime: U(W3), uA: uA, uPx: { value: (W3.renderer && W3.renderer.getPixelRatio ? W3.renderer.getPixelRatio() : 2) * 30 } },
+          vertexShader: 'uniform float uTime, uPx; attribute float aPh; varying float vA; void main(){ vec3 p = position; p.y = mod(p.y + uTime * 0.25 + aPh, 5.0) + 0.3; p.x += sin(uTime * 0.7 + aPh) * 0.3 + p.y * 0.25; vA = sin(3.14159 * (p.y - 0.3) / 5.0) * (0.6 + 0.4 * sin(uTime * 2.0 + aPh * 3.0)); vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = uPx / -mv.z; gl_Position = projectionMatrix * mv; }',
+          fragmentShader: 'uniform float uA; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(1.0, 0.9, 0.6, exp(-r * r * 24.0) * vA * (0.6 + uA)); }' });
+        var pts = new T.Points(pg, pm); pts.frustumCulled = false; pts.renderOrder = 3; g.add(pts);
+        g.userData = { kind: 'sunbeam', uA: uA, cone: cone, k: 0 }; return g;
+      } catch (e) { warn(e); return null; }
+    }
+    function poseSunbeam(g, o) { var w = g.userData, t = (o && +o.t) || 0; if (!w.uA) return; o = o || {};
+      w.k += ((o.occupied ? 1 : 0) - w.k) * 0.08; w.uA.value = 0.35 + 0.45 * w.k + 0.05 * Math.sin(t * 1.3);
+      w.cone.scale.set(1 + 0.15 * w.k, 1, 1 + 0.15 * w.k); }
+
+    WORLD.sunbeam = sunbeam;
     WORLD.goal = goal;
     WORLD.fruit = fruit;
     WORLD.water = water;
@@ -177,7 +206,8 @@
         var k = g && g.userData && g.userData.kind;
         if (k === 'fruit') { poseFruit(g, s); return; }
         if (k === 'goal') { poseGoal(g, s); return; }
-        if (kind === 'goal') return;
+        if (k === 'sunbeam') { poseSunbeam(g, s); return; }
+        if (kind === 'goal' || kind === 'sunbeam') return;
         if (kind === 'water' || k === 'water') { if (k === 'water') poseWater(g, s); return; }
       } catch (e) { warn(e); return; }
       return base && base.apply(this, arguments);

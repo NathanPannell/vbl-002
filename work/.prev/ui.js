@@ -40,7 +40,7 @@ window.UI = (() => {
         try { window.dispatchEvent(new CustomEvent('ui:col', { detail: { k: i } })); } catch (e) {} });
       colsEl.appendChild(b); }
     stopEv(colsEl);
-    howEl = document.createElement('div'); howEl.id = 'uiHow'; howEl.hidden = true; howEl.textContent = 'Hold to tongue, let go to fling';
+    howEl = document.createElement('div'); howEl.id = 'uiHow'; howEl.hidden = true; howEl.textContent = 'Drag back to aim, let go to fling';
     document.body.append(colsEl, howEl); syncCols();
   }
   function syncCols() { if (!colsEl) return; [...colsEl.children].forEach((b, i) => { b.style.setProperty('--c', colOf(i)); b.dataset.on = i === pick ? '1' : ''; b.setAttribute('aria-checked', i === pick ? 'true' : 'false'); }); }
@@ -261,7 +261,7 @@ window.UI = (() => {
     // leaves on the branch (behind)
     for (let i = 0; i < 7; i++) { const lx = (i + 0.3) / 7 * W, ly = by(x0, y0, x1, y1, bw, lx); leafShape(g, lx, ly + 4, (i % 2 ? 0.7 : 2.4) + Math.sin(t * 1.7 + i) * 0.05, 30 * u + 8, [LEAF[0], LEAF[1], LEAF[2]], 2.4); }
     branch(g, x0, y0, x1, y1, bw, t);
-    const s = 120 * u + 8, ax = W * 0.27, bxx = W * 0.73, ay = by(x0, y0, x1, y1, bw, ax) - bw * 0.5 - s * 0.3, byy = by(x0, y0, x1, y1, bw, bxx) - bw * 0.5 - s * 0.3;
+    const s = 120 * u + 8, ax = W * 0.27, bxx = W * 0.73, ay = by(x0, y0, x1, y1, bw, ax) - bw * 0.5 - s * 0.3; let byy = by(x0, y0, x1, y1, bw, bxx) - bw * 0.5 - s * 0.3;
     // bug zipping between them; P1 tongue snaps for it every 4 s
     const cyc = t % 4, bxp = cx + Math.sin(t * 1.3) * W * 0.12, byp = stY - 120 * u + Math.sin(t * 2.7) * 18 * u;
     const pk = cols()[pick] ? pick : 0, ok = otherK();
@@ -271,7 +271,9 @@ window.UI = (() => {
     // picked colour pop
     const cp = t - pickT; if (cp >= 0 && cp < 0.7) { const q = cp / 0.7; for (let j = 0; j < 8; j++) { const an = j / 8 * Math.PI * 2; sparkle(g, ax + Math.cos(an) * (30 + q * 70) * u, ay + Math.sin(an) * (30 + q * 60) * u, 9 * (1 - q) + 2, 1 - q); } }
     const pop = cp >= 0 && cp < 0.5 ? 1 + Math.sin(cp / 0.5 * Math.PI) * 0.14 : 1;
-    const tip = [mx + (bxp - mx) * tongue, my + (byp - my) * tongue];
+    const pal2 = Math.floor(t / 4) % 2 === 1, hx = bxx - s * 0.35, hy = byy - s * 0.05;   // every other snap: tongue to the friend (team hug), else the firefly
+    const tx0 = pal2 ? hx : bxp, ty0 = pal2 ? hy : byp, tip = [mx + (tx0 - mx) * tongue, my + (ty0 - my) * tongue];
+    if (pal2 && cyc > 2.85 && cyc < 3.6) byy -= Math.sin((cyc - 2.85) / 0.75 * Math.PI) * s * 0.35;
     const d3 = cham3d('b', ok, bxx, byy + s * 0.08, s * 1.3, t + 1.3, { dir: -1, mood: 'home', state: 'idle', speed: 0 })
       && cham3d('a', pk, ax, ay + s * 0.08, s * 1.3 * pop, t, { dir: 1, mood: 'home', state: tongue > 0 ? 'swing' : 'idle', speed: 0, tongueTo: tongue > 0.05 ? tip : null });
     if (!d3) {
@@ -280,9 +282,9 @@ window.UI = (() => {
     if (tongue > 0 && !d3) { const tx = mx + (bxp - mx) * tongue, tyy = my + (byp - my) * tongue;
       g.lineCap = 'round'; g.beginPath(); g.moveTo(mx, my); g.lineTo(tx, tyy); g.strokeStyle = OL; g.lineWidth = 9 * u + 3; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 5 * u + 2; g.stroke();
       ball(g, tx, tyy, 7 * u + 2, 7 * u + 2, ['#ffd0e4', '#ff6fae', '#c23a78'], 2.4); }
-    if (!(cyc > 2.85 && cyc < 3.4)) bug(g, bxp, byp, 8 * u + 3, t);
+    if (pal2 || !(cyc > 2.85 && cyc < 3.4)) bug(g, bxp, byp, 8 * u + 3, t);
     else if (cyc < 3.2) { for (let j = 0; j < 5; j++) sparkle(g, bxp + Math.cos(j * 1.3) * 18, byp + Math.sin(j * 1.3) * 18, 6, 1 - (cyc - 2.85) / 0.35); }
-    if (cyc > 3.3 && cyc < 3.9) label(g, 'gulp!', ax + s * 0.5, ay - s * 0.6, 18 * u + 6, '#fff3b0');
+    if (cyc > 3.3 && cyc < 3.9) label(g, pal2 ? 'boost!' : 'gulp!', ax + s * 0.5, ay - s * 0.6, 18 * u + 6, '#fff3b0');
     // P1 / P2 tags under them
     tag(g, 'P1', ax, ay + s * 0.42, colOf(pk), u); tag(g, 'P2', bxx, byy + s * 0.42, colOf(ok), u);
   }
