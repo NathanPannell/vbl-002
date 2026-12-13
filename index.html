@@ -5,7 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Tongue Twister</title>
-<meta name="description" content="Tongue Twister: race a chameleon up a jungle tree with a sticky tongue. Hold to swing, let go to fling.">
+<link rel="canonical" href="https://game.nathanpannell.com/">
+<meta name="description" content="Tongue Twister: a co-op climb for two chameleons. Tap to sling up the tree, TONGUE TWIST your buddy past the gaps, beat the rising water.">
 <meta property="og:title" content="Tongue Twister">
 <meta property="og:description" content="Tongue Twister: race a chameleon up a jungle tree with a sticky tongue. Hold to swing, let go to fling.">
 <meta property="og:type" content="website">
@@ -473,7 +474,7 @@ addEventListener('keydown', e => {
 });
 // Tabletop: one phone lying flat. P1 owns the bottom half, P2 the top half (seen upside down from across the table).
 const touches = new Map();
-const halfOf = y => players.filter(q => !q.remote).length > 1 && y < H/2 ? 1 : 0;
+const halfOf = y => players.filter(q => !q.remote && !q.cpu).length > 1 && y < H/2 ? 1 : 0;
 const localDir = (who, dx, dy) => who === 1 ? [-dx, -dy] : [dx, dy];      // P2's up is the screen's down
 cv.addEventListener('pointerdown', e => { e.preventDefault(); const who = halfOf(e.clientY);
   touches.set(e.pointerId, { who, x: e.clientX, y: e.clientY, t: performance.now() }); press(who); });
@@ -881,7 +882,7 @@ const GAME = {
       const l = p.att || (p.gulp ? p.gulp : null), ang = p.att ? Math.atan2(p.x - l.x, -(p.y - l.y)) : Math.atan2(p.vx, 40)*0.5;
       const sp = Math.min(1, Math.hypot(p.vx, p.vy)/70), tongue = l ? { x: (l.x - p.x)*S3, y: (l.y - p.y)*S3, z: -0.5 } : null;
       let drewTongue = false;
-      if(g.userData.asset){ drewTongue = asset('CHAM', 'pose', g, { t: tt, state: p.deadT > 0 ? 'dead' : p.att ? 'swing' : p.ground ? 'idle' : 'fly', dir: p.dir, ang, speed: sp, glow: p.chain >= 3 && !p.ground, cause: p.deadT > 0 ? p.cause : '', tongue, load: 0, carry: p.rideOn ? 'top' : players.some(q => q.rideOn === p) ? 'bottom' : null, side: p.side }) === true; }
+      if(g.userData.asset){ drewTongue = asset('CHAM', 'pose', g, { t: tt, state: p.deadT > 0 ? 'dead' : p.att ? 'swing' : p.ground ? 'idle' : 'fly', dir: p.dir, ang, speed: sp, glow: p.chain >= 3 && !p.ground, cause: p.deadT > 0 ? p.cause : '', tongue, load: 0, carry: null, side: p.side, bonk: p.bonkT ? Math.min(1.2, t - p.bonkT) : 1.2 }) === true; }
       else { g.rotation.y = p.dir > 0 ? 0 : Math.PI; g.rotation.z = -ang*p.dir*0.5; const sq = 1 + p.sq*0.3; g.scale.set(1.5*sq, 1.5/sq, 1.5); }
       if(l && !drewTongue){ this.v3.set((l.x - p.x)*S3, (l.y - p.y)*S3, -0.5); const len = this.v3.length(); tg.visible = len > 0.05; tg.position.copy(g.position);
         if(len > 0.05){ tg.quaternion.setFromUnitVectors(this.up, this.v3.normalize()); const th = p.ph === 'load' ? 0.14 : 0.09; tg.scale.set(th, len*Math.min(1, p.tongueT*1.3 + 0.15), th); } }
@@ -1053,13 +1054,106 @@ Object.assign(GAME, {
     if(this.popT > 0 && this.death){ const c = this.death.cause; text(c === 'flood' ? 'GLUG! The water got you' : c === 'trap' ? 'CHOMP! Wait for it to open' : c === 'bird' ? 'SQUAWK! Watch the birds' : '', CX, H*0.42, Math.max(20, U*5.2), '#fff', 900); }
   },
 });
+// ===== SLING FEEL: tap = quick sling up past the branch (arc, then catch it), hold = reel in and land softly. Swipe down = drop a branch.
+// Hazards knock you into free fall (no pop-up): tap to grab something. TONGUE TWIST = yanked to your buddy and slung up past them.
+Object.assign(GAME, {
+  busy(p){ return (!!p.ph && p.ph !== 'air') || p.out || p.stunT > 0 || this.over || state !== 'play'; },
+  press(p){ if(p.cpu) p = this.me(); if(!p) return; p.dropDone = false; p.held = true; this.climb(p); },
+  release(p){ if(p.cpu) p = this.me(); if(!p) return; p.held = false; if(p.ph === 'yank' && p.att && !p.att.goal) this.fling(p, p.att); },
+  drag(p, dx, dy){ if(p.cpu) p = this.me(); if(!p || p.dropDone || p.out || this.over) return; if(dy > 34 && dy > Math.abs(dx)){ p.dropDone = true; p.held = false; this.down(p); } },
+  letGo(p){ this.release(p); },
+  down(p){ const lad = this.lad[p.side], below = lad.filter(l => l.y < p.y - 4).pop();
+    p.on = null; p.knocked = false; if(below){ p.att = below; p.ph = 'drop'; } else { p.att = null; p.ph = 'air'; p.vy = -5; p.vx = 0; } asset('MUSIC', 'sfx', 'thwip'); },
+  climb(p){
+    if(this.busy(p)) return;
+    const l = this.next(p, p.y - (p.ph === 'air' ? 8 : 1.2));
+    if(!l){ buzz(15); if(t - (p.gapT || -9) > 1.2){ p.gapT = t; floatText(this.canTwist(p) ? 'GAP! TONGUE TWIST ↑' : 'GAP! Wait for your buddy', ...this.scr(p.x, p.y + 8), '#fff', 0.7); } return; }
+    if(l.trap && l.danger){ l.chomp = 1; asset('MUSIC', 'sfx', 'chomp'); this.knock(p, 'trap'); return; }
+    p.on = null; p.knocked = false; p.att = l; p.ph = 'yank'; p.ground = false; p.tongueT = 0; p.dir = Math.sign(l.x - p.x) || p.dir; asset('MUSIC', 'sfx', 'thwip');
+  },
+  fling(p, l){                                               // ballistic arc that peaks ~9 above the branch right over it, then drops onto it
+    const h = Math.max(6, l.y + 1.2 - p.y + 9), vy = Math.sqrt(2*T.G*h), ta = vy/T.G;
+    p.ph = 'air'; p.att = null; p.vy = vy; p.vx = (l.x - p.x)/ta; p.catchL = l; p.knocked = false; p.lnch = 1;
+    squash(p, 0.6); asset('MUSIC', 'sfx', 'fling'); burst(...this.scr(p.x, p.y), '#fff6c8', 8, 0.5);
+  },
+  twist(p, ui){
+    if(ui && p && p.cpu) p = this.me(); if(!p || !this.canTwist(p) || this.busy(p)) return;
+    const b = this.buddy(p); p.on = null; p.knocked = false; p.att = b; p.ph = 'haul'; p.ground = false; p.tongueT = 0; p.dir = Math.sign(b.x - p.x) || p.dir;
+    asset('MUSIC', 'sfx', 'grab'); burst(...this.scr(b.x, b.y), '#ff6fae', 16, 1); buzz(25);
+  },
+  canTwist(p){ const b = this.buddy(p); return !!(b && !b.out && !p.out && (!p.ph || p.ph === 'air') && b.y > p.y + 6 && !(b.ph === 'haul' && b.att === p)); },
+  knock(p, cause){
+    if(p.stunT > 0) return;
+    p.on = null; p.att = null; p.ph = 'air'; p.knocked = true; p.stunT = 0.35; p.vy = -12; p.vx = -Math.sign(p.x || 1)*8; p.bonkT = t;
+    asset('MUSIC', 'sfx', cause === 'bird' ? 'squawk' : 'bonk'); burst(...this.scr(p.x, p.y), THEME.danger, 12, 0.9); buzz(40);
+  },
+  update(dt){
+    levelT = 0; dt = Math.min(dt, 1/30);
+    if(!this.over){ this.el += dt; this.left = Math.max(0, this.left - dt); }
+    this.water = -80 + (T.FINISH + 80)*Math.pow(1 - this.left/ROUND, 1.15);
+    if(this.left <= 0 && !this.over) this.finish(false, 'time');
+    const tt = t;
+    for(const l of this.leaves) if(l.trap){ const c = (tt + l.ph) % (T.TRAP_ON + T.TRAP_OFF); l.danger = c < T.TRAP_ON; if(l.chomp) l.chomp = Math.max(0, l.chomp - dt*2); }
+    for(const p of players){
+      if(p.remote) continue;
+      p.sq = Math.max(0, (p.sq || 0) - dt*3); p.tongueT = Math.min(1, (p.tongueT || 0) + dt*10); p.lnch = Math.max(0, (p.lnch || 0) - dt*2);
+      if(p.out){ p.deadT = Math.max(0.01, p.deadT - dt); p.y -= dt*6; continue; }
+      if(this.over && this.over.why !== 'sky') continue;
+      p.stunT = Math.max(0, p.stunT - dt);
+      if(p.cpu && !this.over) this.brain(p, dt);
+      p.stillT = (!p.ph && !p.out) ? (p.stillT || 0) + dt : 0;
+      if(p.ph === 'yank' || p.ph === 'haul' || p.ph === 'drop'){
+        const l = p.att, tx = l.x, ty = p.ph === 'haul' ? l.y + 2 : l.y + 1.2, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1,
+          v = p.ph === 'drop' ? 70 : p.ph === 'haul' ? 140 : 52 + d*1.6;
+        p.vx = dx/d*v; p.vy = dy/d*v;
+        if(d < v*dt + 0.6){
+          if(p.ph === 'haul'){ const lad = this.allOut(p) ? this.leaves.filter(x => !x.goal).sort((a, b) => a.y - b.y) : this.lad[p.side];
+            const tg = lad.find(x => x.y > l.y + 2) || this.leaves.find(x => x.goal); p.x = l.x; p.y = l.y + 2;
+            if(tg.goal){ p.att = tg; p.ph = 'yank'; } else { this.fling(p, tg); p.vy *= 1.08; } shake = Math.max(shake, 0.6); hitstop(0.04); floatText('WHEE!', ...this.scr(l.x, l.y + 8), '#ffe066', 0.7); }
+          else if(l.goal){ p.ph = ''; p.att = null; p.x = l.x; p.y = l.y; if(!this.over) this.finish(true, 'sky'); }
+          else { this.sit(p, l); squash(p, 0.5); asset('MUSIC', 'sfx', 'grab'); if(l.trap && l.danger && p.ph !== 'drop') this.knock(p, 'trap'); }
+        } else { p.x += p.vx*dt; p.y += p.vy*dt; }
+      } else if(p.ph === 'air'){
+        p.vy -= T.G*dt; if(p.vy < 0) p.vx *= 1 - 5*dt; p.x += p.vx*dt; p.y += p.vy*dt;
+        if(p.vy <= 0 && !p.knocked){                         // catch a branch as you come down onto it
+          const pool = this.allOut(p) ? this.leaves : this.lad[p.side];
+          for(const l of pool){ if(l.goal) continue; if(p.y <= l.y + 1.8 && p.y > l.y - 3 && Math.abs(l.x - p.x) < 8){ this.sit(p, l); squash(p, 0.7); asset('MUSIC', 'sfx', 'grab'); if(l.trap && l.danger) this.knock(p, 'trap'); break; } }
+        }
+        if(p.ph === 'air' && p.y <= 4){ p.y = 4; p.vy = 0; p.vx = 0; p.ph = ''; p.ground = true; p.knocked = false; }
+      }
+      if(Math.abs(p.x) > 36){ p.x = Math.sign(p.x)*36; p.vx = -p.vx*0.4; }
+      if(Math.abs(p.vx) > 2) p.dir = Math.sign(p.vx);
+      p.maxY = Math.max(p.maxY || 0, p.y);
+      if(p.ph && p.ph !== 'drop' && !p.knocked) for(const b of this.birds){ const bx = Math.sin(tt*b.sp + b.ph)*b.amp; if(Math.abs(b.y - p.y) < 4 && Math.abs(bx - p.x) < 7){ this.knock(p, 'bird'); break; } }
+      if(!p.out && !this.over && p.y < this.water - 1) this.die(p, 'flood');
+    }
+    const me = this.me(); if(me) this.cam = Math.max(this.cam, Math.min(T.FINISH, me.y - 30));
+    if(modeDef().remote) NET.tick(dt);
+    if(me) asset('MUSIC', 'intensity', Math.min(1, Math.max(me.maxY/T.FINISH, this.left < 15 ? 0.9 : 0)));
+    this.popT = Math.max(0, (this.popT || 0) - dt);
+    if(this.twBtn){ const r = !!(me && this.canTwist(me)); this.twBtn.classList.toggle('ready', r); this.twBtn.style.visibility = r ? 'visible' : 'hidden'; }
+    if(W3.ok && W3.cam.rig && me){ const k = Math.min(1, Math.max(0, ((me.stillT || 0) - 0.5)/1.2)), kk = k*k*(3 - 2*k);    // standing still: ease out to see your buddy
+      W3.cam.rig.back += (15 + kk*9 - W3.cam.rig.back)*Math.min(1, dt*2.5); W3.cam.rig.height += (-4.5 - kk*2 - W3.cam.rig.height)*Math.min(1, dt*2.5); }
+  },
+  brain(p, dt){
+    if(this.busy(p)) return;
+    const me = this.me(), lead = me && !me.out ? p.y - me.y : 0;
+    p.waitT = (p.waitT || 0) + dt; if(p.waitT < (p.pause || 0.8) + (lead > 40 ? 1.2 : lead < -40 ? 0 : 0.4)) return; p.pause = 0.6 + rng()*0.6 + (rng() < 0.12 ? 1.2 : 0);
+    const l = this.next(p, p.y - (p.ph === 'air' ? 8 : 1.2));
+    if(l){ if(l.trap && (l.danger || ((t + l.ph) % (T.TRAP_ON + T.TRAP_OFF)) > T.TRAP_ON + T.TRAP_OFF - 0.4)) return;
+      if(this.birds.some(b => b.y > p.y && b.y < l.y + 2 && Math.abs(Math.sin(t*b.sp + b.ph)*b.amp - p.x) < 16)) return;
+      p.waitT = 0; this.climb(p); if(rng() < 0.35) setTimeout(() => { if(p.ph === 'yank' && p.att) this.fling(p, p.att); }, 90); return; }
+    if(this.canTwist(p) && t - (p.lastTw || -9) > 2.5){ p.waitT = 0; p.lastTw = t; this.twist(p); }
+  },
+});
 // in play, a tap or swipe anywhere that isn't a button climbs (overlays from ui.js can sit above the canvas)
 document.addEventListener('pointerdown', e => { if(state !== 'play' || e.target === cv || (e.target.closest && e.target.closest('button,a,input,#lobby'))) return; press(0); }, true);
+document.addEventListener('pointerup', e => { if(state !== 'play' || e.target === cv) return; const p = GAME.me(); if(p) GAME.release(p); }, true);
 document.addEventListener('touchmove', e => { if(state === 'play') e.preventDefault(); }, { passive: false });
 // the big TONGUE TWIST button (styled by ui.css #twist)
 GAME.twBtn = (() => { const b = document.createElement('button'); b.id = 'twist'; b.type = 'button'; b.textContent = 'TONGUE TWIST ↑ buddy'; b.hidden = true;
   b.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:12;padding:16px 28px;border:0;border-radius:22px;font:400 26px "Lilita One",system-ui;color:#fff;background:#ff6fae;box-shadow:0 6px 0 #b03a74;touch-action:manipulation';
-  const go = e => { e.preventDefault(); e.stopPropagation(); GAME.twist(GAME.me()); };
+  const go = e => { e.preventDefault(); e.stopPropagation(); GAME.twist(GAME.me(), true); };
   b.addEventListener('pointerdown', go); b.addEventListener('click', e => e.stopPropagation()); document.body.appendChild(b);
   on('start', () => { b.hidden = false; }); on('over', () => { b.hidden = true; }); on('home', () => { b.hidden = true; }); return b; })();
 // ---- Play vs Friend: a room on our own relay (api/room.js on Neon). QR / 4-letter code / link pairs two phones; ~4 Hz position posts.
@@ -1134,7 +1228,7 @@ const NET = {
       .catch(() => {}).finally(() => { this.busy = false; });
   },
 };
-addEventListener('keydown', e => { if(state !== 'play' || e.repeat) return; if(e.code === 'KeyT' || e.code === 'ArrowUp' || e.code === 'Enter') GAME.twist(GAME.me()); });
+addEventListener('keydown', e => { if(state !== 'play' || e.repeat) return; if(e.code === 'KeyT' || e.code === 'ArrowUp' || e.code === 'Enter') GAME.twist(GAME.me(), true); });
 addEventListener('keyup', e => { if(state !== 'play') return; const p = GAME.me(); if(p && p.aimOn) GAME.release(p, 0, 0); });
 
 // ---------- frame ----------
