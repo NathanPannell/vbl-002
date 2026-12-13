@@ -28,7 +28,7 @@ W3.go(() => { W3.lit();
   gs = L.map(([k, x, y]) => { const g = CHAM.build(W3, CLAY, k); g.position.set(x, y, 0.4); W3.add(g); return g; });
   if (VIEW === 'game') W3.cam.follow({ yaw: 0.2, back: 46, height: -2, fov: 50, lag: 99, look: 0 }); else W3.cam.follow({ yaw: 0.2, back: 15, height: -1, fov: 50, lag: 99, look: 0 });
   W3.cam.target(0, 2, 0, true);
-  window.__lab = { tris: gs.map(g => g.userData.tris) };
+  window.__lab = { tris: gs.map(g => g.userData.tris) }; document.title = 'TRIS ' + window.__lab.tris.join(',');
 });
 let last = performance.now() / 1000;
 function loop(){ const now = performance.now() / 1000; t += Math.min(0.05, now - last); last = now;

@@ -1,1 +1,3 @@
-(function(){ var Y = +(location.hash.slice(1) || 0); var x = new XMLHttpRequest(); x.open('GET', 'work/world/world.js', false); x.send(); (0, eval)(x.responseText); window.__Y = Y; var o = W3.cam.target; W3.cam.target = function (a, b, c) { return o.call(W3.cam, 0, window.__Y, 0, true); }; var u = WORLD.update; WORLD.update = function (t, cy) { return u(t, window.__Y - 13); }; return 'ok'; })()
+(function(){ try { var Y = YY; var x = new XMLHttpRequest(); x.open('GET', 'work/world/world.js', false); x.send(); (0, eval)(x.responseText);
+ var b = WORLD.build; WORLD.build = function (W3, C, o) { var o2 = W3.cam.target; W3.cam.target = function () { return o2.call(W3.cam, 0, Y, 0, true); }; return b(W3, C, o); };
+ var u = WORLD.update; WORLD.update = function (t, cy) { return u(t, Y - 13); }; return 'ok'; } catch (e) { return String(e); } })()
