@@ -1,0 +1,15 @@
+MUSIC 160s: peak -4.9 rms -20.3 st400 median -20.3 max -15.5 diffE% 0.17
+     0.1s intro  int 0.00 rms -29.1 peak -10.8
+     4.2s A      int 0.04 rms -24.5 peak -8.5
+    22.0s A2     int 0.18 rms -24.0 peak -8.5
+    39.3s B      int 0.33 rms -20.2 peak -6.4
+    56.3s B2     int 0.47 rms -19.7 peak -6.2
+    72.9s brk    int 0.61 rms -19.7 peak -6.2
+    81.1s C      int 0.68 rms -20.2 peak -5.2
+    97.2s A3     int 0.81 rms -19.9 peak -5.5
+   112.9s B3     int 0.94 rms -18.3 peak -4.9
+   128.4s turn   int 1.00 rms -18.4 peak -5.5
+   136.2s A      int 1.00 rms -19.4 peak -5.0
+   151.7s A2     int 1.00 rms -19.3 peak -5.7
+
+TIMEOUT

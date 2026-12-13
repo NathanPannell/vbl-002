@@ -59,13 +59,22 @@
     var knots = [], stubs = [];
     for (i = 0; i < 18; i++) { var ka = (r() - 0.5) * 1.6, kyy = 3 + r() * (TOP - 6), R0 = tw * 1.0; knots.push({ x: Math.sin(ka) * R0, y: kyy, z: -tw - 2.5 + Math.cos(ka) * R0, sx: 0.5 + r() * 0.4, sy: 0.8 + r() * 0.5, sz: 0.3, ry: ka, col: new T.Color('#4a2818') }); }
     for (i = 0; i < 7; i++) { s = i % 2 ? 1 : -1; var sa = s * (0.85 + r() * 0.3), syy = 10 + i * 13 + r() * 5, sx0 = Math.sin(sa) * tw, sz0 = -tw - 2.5 + Math.cos(sa) * tw;
-      stubs.push({ x: sx0 + s * 0.8, y: syy, z: sz0 + 0.3, sx: 0.7, sy: 2.0, sz: 0.7, rx: 0.4, rz: -s * 1.1, col: new T.Color(PAL.log) });
+      var dx2 = s * Math.sin(1.1), dy2 = Math.cos(1.1); stubs.push({ x: sx0 + dx2 * 1.1, y: syy + dy2 * 1.1, z: sz0 + 0.2, sx: 0.9, sy: 2.2, sz: 0.9, rz: -s * 1.1, col: new T.Color(PAL.trunk).multiplyScalar(0.78) });
+      clump(T, r, cards, sx0 + dx2 * 2.2, syy + dy2 * 2.2 + 0.2, sz0 + 0.2, 0.35, 0.25, 0.3, 3, 0.7, 0.95);
 }
     if (!k.geo.knot) k.geo.knot = new T.SphereGeometry(1, 12, 8);
     add(inst(T, k.geo.knot, k.mat.trunk, knots));
-    add(inked(T, add(inst(T, k.geo.limb, k.mat.log, stubs)), k.mat.ink));
+    if (!k.geo.stub) k.geo.stub = new T.CylinderGeometry(0.18, 0.55, 1, 10, 2, false).translate(0, 0, 0);
+    add(inked(T, add(inst(T, k.geo.stub, k.mat.mainTrunk || k.mat.trunk, stubs)), k.mat.ink));
     add(inked(T, add(inst(T, k.geo.trunk, k.mat.trunk, trunks)), k.mat.ink));
-    add(inst(T, k.geo.trunk, k.mat.mainTrunk || k.mat.trunk, [{ x: 0, y: -0.6, z: -tw - 2.5, sx: tw / 0.42 * 0.9, sy: 9, sz: tw / 0.42 * 0.9, col: new T.Color(PAL.trunk).multiplyScalar(0.74) }]));
+    // root fingers: rounded tapered roots that dive from the trunk into the grass
+    if (!k.geo.finger) k.geo.finger = new T.CylinderGeometry(0.12, 0.55, 1, 12, 3, false);
+    var fingers = [], Yv = new T.Vector3(0, 1, 0), qq = new T.Quaternion(), ee = new T.Euler(), dd = new T.Vector3();
+    for (i = 0; i < 9; i++) { var fa = -0.25 + i / 8 * (Math.PI + 0.5), ca = Math.cos(fa), sa2 = Math.sin(fa), L = 3.2 + r() * 1.6;
+      dd.set(ca * 0.85, -0.5, sa2 * 0.85).normalize(); qq.setFromUnitVectors(Yv, dd); ee.setFromQuaternion(qq);
+      var bx = ca * tw * 0.92, bz = -tw - 2.5 + sa2 * tw * 0.92, by = 1.4 + r() * 0.6, sc = 1.6 + r() * 0.5;
+      fingers.push({ x: bx + dd.x * L / 2, y: by + dd.y * L / 2, z: bz + dd.z * L / 2, sx: sc, sy: L, sz: sc, rx: ee.x, ry: ee.y, rz: ee.z, col: new T.Color(PAL.trunk).multiplyScalar(0.7) }); }
+    add(inked(T, add(inst(T, k.geo.finger, k.mat.mainTrunk || k.mat.trunk, fingers)), k.mat.ink));
     add(inked(T, add(inst(T, k.geo.limb, k.mat.log, limbs)), k.mat.ink));
     add(inst(T, k.geo.card, k.mat.card, cards));
     add(inst(T, k.geo.fern, k.mat.fern, ferns));

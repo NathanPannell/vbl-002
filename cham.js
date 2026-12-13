@@ -449,7 +449,7 @@
   }
   function build0(W3, CLAY, k) {
     var T = W3.THREE, ki = ((k | 0) % 6 + 6) % 6, col = COLS[ki], alt = ki % 2 === 1, mix = CLAY.mix, ss = CLAY.ss;
-    var K = CLAY.kit({ look: 'vinyl', detail: 0.75 });
+    var K = CLAY.kit({ look: 'candy', detail: 0.9 });
     // skin weights per vertex (for the speed colour shift): wrap K.add
     var W = [], add0 = K.add;
     K.add = function (bone, geo, o) { var n = geo.attributes.position.count; var w = o && o.skin ? 1 : 0; for (var i = 0; i < n; i++) W.push(w); return add0(bone, geo, o); };
@@ -466,14 +466,14 @@
     for (var j = 0; j < NG; j++) K.bone('tg' + j, null, [0, 0, 0]);
     K.bone('tip', null, [0, 0, 0]);
     // body + belly + stripes
-    K.ell('torso', [0.42, 0.28, 0.23], { seg: [26, 18], skin: 1, col: function (x, y, z) { return y < -0.13 ? mix(skin(x, y, z), belly, ss(-0.13, -0.2, y)) : skin(x, y, z); } });
-    for (var s = 0; s < 3; s++) K.ell('torso', [0.04, 0.255, 0.215], { at: [-0.2 + s * 0.19, 0.012, 0], seg: [14, 12], col: alt ? '#fff1c8' : dark });
+    K.ell('torso', [0.42, 0.28, 0.24], { seg: [40, 28], skin: 1, col: function (x, y, z) { return y < -0.13 ? mix(skin(x, y, z), belly, ss(-0.13, -0.2, y)) : skin(x, y, z); } });
+    for (var s = 0; s < 3; s++) K.ell('torso', [0.04, 0.255, 0.225], { at: [-0.2 + s * 0.19, 0.012, 0], seg: [24, 8], col: alt ? '#fff1c8' : dark });
     // dorsal crest
     for (var c = 0; c < 6; c++) { var cx = -0.3 + c * 0.11, cy = 0.28 * Math.sqrt(Math.max(0, 1 - (cx / 0.42) * (cx / 0.42))) - 0.01;
       if (alt) K.cone('torso', 0.04, 0.13, { at: [cx, cy + 0.05, 0], rot: [0, 0, 0.35], seg: [8], col: lite });
       else K.sph('torso', 0.05, { at: [cx, cy + 0.01, 0], seg: [10, 8], col: lite }); }
     // head (snout tapers) + jaw + inner mouth + mouth line + blush
-    K.ell('skull', [0.26, 0.2, 0.17], { at: [0.46, 0.06, 0], seg: [24, 18], skin: 1, deform: function (x, y, z, q) { var f = 1 - 0.28 * Math.max(0, x); return [q[0], q[1] * f, q[2] * f]; }, col: skin });
+    K.ell('skull', [0.27, 0.21, 0.18], { at: [0.46, 0.06, 0], seg: [36, 26], skin: 1, deform: function (x, y, z, q) { var f = 1 - 0.28 * Math.max(0, x); return [q[0], q[1] * f, q[2] * f]; }, col: skin });
     K.ell('skull', [0.15, 0.05, 0.11], { at: [0.5, -0.07, 0], seg: [14, 8], col: '#7a2238' });
     K.ell('jaw', [0.2, 0.065, 0.135], { at: [0.5, -0.09, 0], seg: [16, 10], skin: 1, col: belly });
     K.tube('skull', [[0.7, -0.035, 0.05], [0.6, -0.06, 0.12], [0.44, -0.04, 0.15], [0.36, -0.01, 0.14]], 0.011, 0.008, { steps: 10, seg: [6], col: INK });
@@ -487,15 +487,15 @@
     // eyes: turret, white, pupil, catchlight; lids; dizzy spirals
     [['eyA', 'lidA', 'dzA', EA, RA], ['eyB', 'lidB', 'dzB', EB, RB]].forEach(function (e) {
       var c0 = e[3], r = e[4];
-      K.sph(e[0], r * 1.06, { at: add3(c0, D0, -0.025), seg: [18, 14], skin: 1, col: col });
-      K.sph(e[0], r, { at: add3(c0, D0, 0.03), seg: [20, 16], col: '#ffffff', gloss: 1 });
+      K.sph(e[0], r * 1.06, { at: add3(c0, D0, -0.025), seg: [24, 18], skin: 1, col: col });
+      K.sph(e[0], r, { at: add3(c0, D0, 0.03), seg: [28, 20], col: '#ffffff', gloss: 1 });
       K.sph(e[0], r * 0.55, { at: add3(c0, D0, r * 0.78), seg: [14, 10], col: '#1c120c', gloss: 1 });
       K.sph(e[0], r * 0.17, { at: add3(add3(c0, D0, r * 1.28), [-0.6, 0.8, 0], r * 0.24), seg: [8, 6], col: '#ffffff', gloss: 1 });
       K.sph(e[1], r * 1.13, { at: c0, seg: [18, 14], skin: 1, col: col });
       var pc = add3(c0, D0, r * 1.02), rot = [-Math.asin(D0[1]), Math.atan2(D0[0], D0[2]), 0];
       K.ell(e[2], [r * 0.95, r * 0.95, r * 0.08], { at: pc, rot: rot, seg: [16, 8], col: '#ffffff' });
       var sp = []; for (var q = 0; q <= 24; q++) { var f = q / 24, a = f * 11, rr = f * r * 0.8; sp.push([Math.cos(a) * rr, Math.sin(a) * rr, r * 0.09]); }
-      var tg = new T.TubeGeometry(new T.CatmullRomCurve3(sp.map(function (p) { return new T.Vector3(p[0], p[1], p[2]); })), 40, r * 0.07, 5, false);
+      var tg = new T.TubeGeometry(new T.CatmullRomCurve3(sp.map(function (p) { return new T.Vector3(p[0], p[1], p[2]); })), 28, r * 0.07, 4, false);
       K.add(e[2], tg, { at: pc, rot: rot, col: INK });
     });
     // legs: capsule + two-toe mitten
@@ -507,7 +507,7 @@
     });
     // tail
     for (var ti = 0; ti < NT; ti++) { var r0 = 0.095 - ti * 0.013, x0 = -0.34 - ti * 0.12;
-      K.tube('t' + ti, [[x0, -0.02, 0], [x0 - 0.07, -0.02, 0], [x0 - 0.15, -0.02, 0]], r0, Math.max(0.018, r0 - 0.013), { steps: 4, seg: [10], skin: 1, col: col });
+      K.tube('t' + ti, [[x0, -0.02, 0], [x0 - 0.07, -0.02, 0], [x0 - 0.15, -0.02, 0]], r0, Math.max(0.018, r0 - 0.013), { steps: 6, seg: [14], skin: 1, col: col });
       if (alt) K.torus('t' + ti, r0 * 0.98, 0.016, { at: [x0 - 0.075, -0.02, 0], rot: [0, Math.PI / 2, 0], seg: [14, 5], col: '#fff1c8' });
       else K.sph('t' + ti, r0 * 0.42, { at: [x0 - 0.07, -0.02 + r0 * 0.45, r0 * 0.7], seg: [8, 6], col: dark }); }
     // speed streaks (hidden unless flung)
@@ -597,13 +597,16 @@
     } else {
       rot = 0.03 * Math.sin(t * 1.3);
       if (mood === 'lose') { rot = -0.18; curl = 0.45; lid = 0.6; la = [0.3, -1]; P('skull', { rot: [0, 0, -0.25], k: 120, z: 0.5 }); }
-      P('torso', { rot: [0, 0, rot], scl: [1 - 0.015 * br, 1 + 0.035 * br, 1 + 0.02 * br], k: 140, z: 0.55 });
+      var hop = Math.max(0, Math.sin(t * 0.9 + g.userData.k * 2) - 0.93) * 14; // little happy hop every few seconds
+      P('torso', { rot: [0.06 * Math.sin(t * 0.8), 0.25 * Math.sin(t * 0.45 + g.userData.k), rot + 0.05 * Math.sin(t * 1.7)], pos: [0, 0.03 * br + 0.12 * hop, 0], scl: [1 - 0.03 * br - 0.05 * hop, 1 + 0.06 * br + 0.08 * hop, 1 + 0.04 * br], k: 160, z: 0.45 });
+      curl = mood === 'lose' ? curl : 0.88 + 0.14 * Math.sin(t * 1.1);
+      legs = { lFN: 0.1 * Math.sin(t * 1.7), lFF: -0.1 * Math.sin(t * 1.7), lBN: -0.08 * Math.sin(t * 1.7 + 1), lBF: 0.08 * Math.sin(t * 1.7 + 1) };
       la = mood === 'lose' ? la : [Math.cos(t * 0.7) * 0.8 + 0.4, Math.sin(t * 0.9) * 0.5];
     }
-    if (mood !== 'lose') P('skull', { rot: [0, 0, st === 'swing' ? 0.15 : st === 'fly' ? -0.15 : 0.05 * Math.sin(t * 1.1)], k: 180, z: 0.4 });
+    if (mood !== 'lose') P('skull', { rot: [st === 'idle' ? 0.12 * Math.sin(t * 0.7) : 0, st === 'idle' ? 0.35 * Math.sin(t * 0.55 + 1) : 0, st === 'swing' ? 0.15 + 0.1 * Math.sin(t * 3) : st === 'fly' ? -0.15 : 0.1 * Math.sin(t * 1.1)], k: 140, z: 0.4 });
     for (var n in legs) P(n, { rot: [0, 0, legs[n]], k: lk, z: 0.3 });
     P('jaw', { rot: [0, 0, jaw], k: 260, z: 0.4 });
-    for (var i = 0; i < NT; i++) P('t' + i, { rot: [0, 0.1 * Math.sin(t * 2.5 - i * 0.7) * (st === 'fly' ? 2 : 1), curl * (0.42 + 0.2 * i) + (st === 'fly' ? 0.25 * Math.sin(t * 9 - i * 0.9) : 0.06 * Math.sin(t * 3 - i * 0.6)) + (st === 'swing' ? -0.25 * (+s.ang || 0) * dir : 0)], k: 150 - i * 12, z: 0.3 });
+    for (var i = 0; i < NT; i++) P('t' + i, { rot: [curl * 0.16 + 0.05 * Math.sin(t * 2 - i), 0.12 * Math.sin(t * 2.5 - i * 0.7) * (st === 'fly' ? 2 : 1), curl * (0.42 + 0.2 * i) + (st === 'fly' ? 0.25 * Math.sin(t * 9 - i * 0.9) : 0.06 * Math.sin(t * 3 - i * 0.6)) + (st === 'swing' ? -0.25 * (+s.ang || 0) * dir : 0)], k: 150 - i * 12, z: 0.3 });
     // speed streaks
     var fxs = st === 'fly' && sp > 0.35 && mood !== 'win' ? 1 : mood === 'win' ? 1 : 0.001;
     setB(ch, 'fx', [0, 0, 0], fxs > 0.01 ? [0.8 + sp * 0.8 + 0.1 * Math.sin(t * 30), 1, 1] : [0.001, 0.001, 0.001], [0, 0, 0]);

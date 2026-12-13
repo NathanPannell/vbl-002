@@ -212,7 +212,7 @@ const THEME = {
   hint: 'HOLD = tongue · RELEASE = fling',
   fg: '#ffffff',
   key: 'vbl-002.',                                          // localStorage prefix
-  music: true,                                              // procedural music loop during play (respects mute)
+  music: false,                                             // procedural music loop during play (respects mute)
   // LOOK: one word sets the UI flavor, polish pass, palette and backdrop together (table below, packs/art/STYLES.md).
   // 'candy' (glossy 2D, Royal Match) | 'toy' (3D, Brawl Stars) | 'material' (MAT pack) | 'dusk' (silhouettes + parallax, Alto's) | 'cozy' (warm, light)
   // ?look=dusk previews one. Anything set in THEME itself wins over the look: bg, accent, danger, players, hintCol, sky, ground, layers, light, ui, polish.
@@ -240,7 +240,7 @@ const LOOKS = {
 })();
 // Modes shown on the title screen. Remove 'duo' if it doesn't fit the game.
 const MODES = [
-  { id: 'cpu', label: 'Play', sub: 'race the CPU chameleon', players: 2, cpu: [1] },
+  { id: 'cpu', label: 'Play vs CPU', players: 2, cpu: [1] },
 ];
 
 // ---------- canvas + unit ----------
@@ -338,7 +338,7 @@ if(UIK.on){ actsEl.appendChild(modesEl); actsEl.appendChild(shareBtn);
   playBtn.addEventListener('click', e => { e.stopPropagation(); audio(); if(paused){ paused = false; last = performance.now(); return; } if(state === 'over') (modeDef().onRestart || start)(mode); else (MODES[0].onPick || start)(MODES[0].id); });
   scrEl.addEventListener('pointerdown', e => { if(e.target.closest('button,input,a')) return; e.preventDefault(); press(0); }); }
 for(const el of [muteBtn, modesEl, shareBtn]) el.addEventListener('pointerdown', e => e.stopPropagation());
-muteBtn.addEventListener('click', e => { e.stopPropagation(); muted = !muted; store.set('muted', muted); setMute(); audio(); });
+muteBtn.addEventListener('click', e => { e.stopPropagation(); muted = !muted; store.set('muted', muted); setMute(); audio(); asset('MUSIC', 'mute', muted); });
 function buildModes(){                       // called after packs load, so packs can add modes
   modesEl.innerHTML = '';
   MODES.forEach((m, i) => {
@@ -650,6 +650,8 @@ const GAME = {
     const ks = this.pickKs(); players.forEach((p, i) => { p.k = ks[i] ?? i; p.col = this.colOf(p.k); });
     if(this.built && this.chK !== ks.join()) this.mkCh(ks);
     this.left = ROUND; this.cam = 0; this.over = null; this.water = -20; this.skyT = 0; window.__game.result = null; window.__game.death = null;
+    if(AC && !this.musInit){ this.musInit = true; asset('MUSIC', 'init', AC, AC.destination, { muted }); }
+    asset('MUSIC', 'mute', muted); asset('MUSIC', 'start', seed);
     this.leaves = []; this.birds = []; this.bugs = [];
     let y = 22, px = 0;                                      // fewer, spaced-out anchors: one per tier, sometimes two
     while(y < T.FINISH - 10){
@@ -660,6 +662,7 @@ const GAME = {
       if(rng() < 0.55) this.bugs.push({ id: this.bugs.length, x: Math.max(-30, Math.min(30, px + (rng() - 0.5)*22)), y: y + 6 + rng()*6, eaten: false });
       y += 17 + rng()*6;
     }
+    const y0 = +tune.get('y'); if(y0 > 0) for(const p of players){ p.y = y0*5; p.maxY = p.y; p.ground = false; p.vy = 30; this.water = Math.min(this.water, p.y - 60); this.left = ROUND*(1 - p.y/T.FINISH*0.8); }
     for(let by = T.Z1 + 25; by < T.Z2; by += 45 + rng()*20) this.birds.push({ y: by, sp: 0.8 + rng()*0.6, ph: rng()*6.28, amp: 18 + rng()*12 });
   },
   viewH(){ return W3.ok ? 160 : H / U; },
@@ -690,7 +693,7 @@ const GAME = {
     const other = players.find(q => q !== p && q.att === o);
     if(other){
       if(T.STEAL){ other.att = null; other.ph = ''; other.stunT = 3; other.vy = -10; floatText('YANK!', ...this.scr(o.x, o.y), '#ff6fae', 0.8); }
-      else { p.bonkT = 0.3; p.vx += Math.sign(p.x - o.x || 1)*14; p.vy = Math.max(p.vy, 0) - 6; shake = Math.max(shake, 5); asset('MUSIC', 'sfx', 'bonk'); sfx.press(1); floatText('BOING!', ...this.scr(o.x, o.y), '#fff', 0.7); return; }
+      else { p.bonkT = 0.3; p.vx += Math.sign(p.x - o.x || 1)*14; p.vy = Math.max(p.vy, 0) - 6; shake = Math.max(shake, 5); asset('MUSIC', 'sfx', 'bonk'); floatText('BOING!', ...this.scr(o.x, o.y), '#fff', 0.7); return; }
     }
     p.att = o; p.ph = 'yank'; p.phT = 0; p.ground = false; p.dist = Math.hypot(o.x - p.x, o.y - p.y);
     p.chain = p.airT < 1.2 && !p.ground ? p.chain + 1 : 1; asset('MUSIC', 'sfx', 'grab');
@@ -710,7 +713,7 @@ const GAME = {
     if(this.over) return;
     const me = this.me(), them = players.find(q => q !== me);
     this.over = { win, why, me: me.fruit, them: them ? them.fruit : null, height: Math.floor(me.maxY/5) }; window.__game.result = this.over;
-    asset('MUSIC', 'sfx', win ? 'win' : 'lose'); if(win && typeof confetti === 'function') confetti();
+    asset('MUSIC', 'stop'); asset('MUSIC', 'sfx', win ? 'win' : 'lose'); if(win && typeof confetti === 'function') confetti();
     setTimeout(gameOver, why === 'sky' ? 1400 : 700);
   },
   overTitle(){ const o = this.over; return !o ? 'Time!' : o.win ? 'YOU WIN!' : 'YOU LOSE'; },
@@ -751,7 +754,7 @@ const GAME = {
           let lx = (p.yx || 0)*0.55, ly = 1; const n = Math.hypot(lx, ly); lx /= n; ly /= n;
           p.vx = lx*sp; p.vy = ly*sp; p.att = null; p.ph = ''; p.airT = 0; p.lnch = 1;
           asset('MUSIC', 'sfx', 'fling'); squash(p, 0.5); shake = Math.max(shake, 4); if(W3.ok){ W3.cam.punch(0.9); } hitstop(0.05);
-          if(p.chain >= 3) asset('MUSIC', 'sfx', 'chain');
+          if(p.chain >= 3) asset('MUSIC', 'sfx', 'chain', p.chain);
         }
       } else {
         p.airT += dt; p.lnch = Math.max(0, p.lnch - dt*2);
@@ -769,6 +772,7 @@ const GAME = {
       if(p.deadT <= 0 && !this.over && p.y < this.water - 1) this.die(p, 'flood');
     }
     if(me) this.cam = Math.max(this.cam, Math.min(T.FINISH, me.y - 30));
+    if(me) asset('MUSIC', 'intensity', Math.min(1, Math.max(me.maxY/T.FINISH, this.left < 15 ? 0.9 : 0)));
     this.popT = Math.max(0, (this.popT || 0) - dt);
   },
   zone(y){ return y < T.Z1 ? Math.max(0, (y - T.Z1 + 40)/40) : y < T.Z2 ? 1 + Math.max(0, (y - T.Z2 + 40)/40) : 2; },
@@ -1005,7 +1009,7 @@ function uiFrame(online){
   if(inputLock) scr = '';
   else if(state === 'title'){
     scr = `<h1 class="logo ol">${esc(THEME.name)}</h1><ul class="how ol">${THEME.howTo.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` + (best ? `<div class="chip" style="--d:.2s">${ICON.trophy}Best ${best}</div>` : '');
-    play = 'Play'; tap = '';
+    play = 'Play vs CPU'; tap = '';
   } else if(state === 'play' && paused){ scr = '<h1 class="logo ol">Paused</h1>'; play = 'Resume'; }
   else if(over){
     if(solo) scr = `<div class="panel"><div class="rib ol">${GAME.overTitle ? GAME.overTitle() : (newBest ? 'New best!' : 'Game over')}</div>${newBest ? '<div class="rays"></div>' : ''}<div class="lbl" style="--d:.15s">Score</div><div class="big ol" data-to="${players[0].score}" style="--d:.2s">0</div><br>`
