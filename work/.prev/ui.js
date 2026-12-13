@@ -568,7 +568,9 @@ window.UI = (() => {
         const s = Math.min(w * 0.42, h * 0.24), bx0 = -20, bx1 = w + 20, b0 = h * 0.66, b1 = h * 0.7, bw = 20 * u + 4;
         branch(g, bx0, b0, bx1, b1, bw, t);
         const yy = by(bx0, b0, bx1, b1, bw, cx) - bw * 0.5 - s * 0.28;
-        cham(g, cx, yy + Math.sin(t * 1.2) * 2, s, k, { dir: 1, mood: 'lose', t });
+        const k2 = k === 1 ? 0 : 1, x2 = cx + s * 0.48, y2 = by(bx0, b0, bx1, b1, bw, x2) - bw * 0.5 - s * 0.25;
+        cham(g, x2, y2 + Math.sin(t * 1.1 + 1) * 2, s * 0.85, k2, { dir: -1, mood: 'lose', t: t + 0.8 });
+        cham(g, cx - s * 0.42, yy + Math.sin(t * 1.2) * 2, s * 0.9, k, { dir: 1, mood: 'lose', t });
         // cloud + drops
         const cy = yy - s * 0.75; for (const [ox, oy, rr] of [[-30, 6, 26], [0, -6, 32], [32, 6, 24]]) ball(g, cx + ox * u * 1.2 + s * 0.2, cy + oy * u, rr * u * 1.2, rr * u, ['#d9d2e0', '#a89cb8', '#6e6280'], 2.6);
         for (let i = 0; i < 6; i++) { const dx = cx + s * 0.2 + (i - 2.5) * 14 * u, dy = cy + 30 * u + ((t * 140 + i * 37) % (s * 0.6)); flat(g, dx, dy, 2.4, 6, 'rgba(140,190,255,.85)'); }
@@ -579,7 +581,7 @@ window.UI = (() => {
       }
       // heights
       if (r && typeof r.me === 'number' && !split) {
-        const yy = h * 0.8, tot = (+r.me || 0) + (+r.them || 0), txt = `Team fruit: ${tot}`;
+        const yy = h * 0.71, tot = (+r.me || 0) + (+r.them || 0), txt = `Team fruit: ${tot}`;
         label(g, txt, cx, yy, 18 * u + 4, '#fff8e0', w * 0.86);
       } else if (split && p && typeof p.maxY === 'number') label(g, `${Math.floor(p.maxY)} m`, cx, h * 0.84, 22 * u, '#fff8e0');
     } finally { W = saveW; H = saveH; }
