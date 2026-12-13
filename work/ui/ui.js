@@ -29,7 +29,7 @@ window.UI = (() => {
     const rs = () => { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
       for (const [c, g] of [[bg, gb], [fx, gf]]) { c.width = W * d; c.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); } };
     rs(); addEventListener('resize', rs);
-    buildCols();
+    buildCols(); try { buildHowto(); } catch (e) {}
     requestAnimationFrame(frame);
   }
   const stopEv = el => { for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click']) el.addEventListener(ev, e => e.stopPropagation()); };
@@ -53,6 +53,7 @@ window.UI = (() => {
   function frame(now) {
     requestAnimationFrame(frame);
     const t = now / 1000;
+    try { howtoFrame(t); } catch (e) {}
     try { draw(t); } catch (e) { if (!frame.warned) { frame.warned = 1; window.__uiErr = String(e && e.stack); console.warn('UI draw', e); } }
   }
   function draw(t) {
@@ -260,7 +261,7 @@ window.UI = (() => {
     // leaves on the branch (behind)
     for (let i = 0; i < 7; i++) { const lx = (i + 0.3) / 7 * W, ly = by(x0, y0, x1, y1, bw, lx); leafShape(g, lx, ly + 4, (i % 2 ? 0.7 : 2.4) + Math.sin(t * 1.7 + i) * 0.05, 30 * u + 8, [LEAF[0], LEAF[1], LEAF[2]], 2.4); }
     branch(g, x0, y0, x1, y1, bw, t);
-    const s = 120 * u + 8, ax = W * 0.27, bxx = W * 0.73, ay = by(x0, y0, x1, y1, bw, ax) - bw * 0.5 - s * 0.3, byy = by(x0, y0, x1, y1, bw, bxx) - bw * 0.5 - s * 0.3;
+    const s = 120 * u + 8, ax = W * 0.27, bxx = W * 0.73, ay = by(x0, y0, x1, y1, bw, ax) - bw * 0.5 - s * 0.3; let byy = by(x0, y0, x1, y1, bw, bxx) - bw * 0.5 - s * 0.3;
     // bug zipping between them; P1 tongue snaps for it every 4 s
     const cyc = t % 4, bxp = cx + Math.sin(t * 1.3) * W * 0.12, byp = stY - 120 * u + Math.sin(t * 2.7) * 18 * u;
     const pk = cols()[pick] ? pick : 0, ok = otherK();
@@ -270,7 +271,9 @@ window.UI = (() => {
     // picked colour pop
     const cp = t - pickT; if (cp >= 0 && cp < 0.7) { const q = cp / 0.7; for (let j = 0; j < 8; j++) { const an = j / 8 * Math.PI * 2; sparkle(g, ax + Math.cos(an) * (30 + q * 70) * u, ay + Math.sin(an) * (30 + q * 60) * u, 9 * (1 - q) + 2, 1 - q); } }
     const pop = cp >= 0 && cp < 0.5 ? 1 + Math.sin(cp / 0.5 * Math.PI) * 0.14 : 1;
-    const tip = [mx + (bxp - mx) * tongue, my + (byp - my) * tongue];
+    const pal2 = Math.floor(t / 4) % 2 === 1, hx = bxx - s * 0.35, hy = byy - s * 0.05;   // every other snap: tongue to the friend (team hug), else the firefly
+    const tx0 = pal2 ? hx : bxp, ty0 = pal2 ? hy : byp, tip = [mx + (tx0 - mx) * tongue, my + (ty0 - my) * tongue];
+    if (pal2 && cyc > 2.85 && cyc < 3.6) byy -= Math.sin((cyc - 2.85) / 0.75 * Math.PI) * s * 0.35;
     const d3 = cham3d('b', ok, bxx, byy + s * 0.08, s * 1.3, t + 1.3, { dir: -1, mood: 'home', state: 'idle', speed: 0 })
       && cham3d('a', pk, ax, ay + s * 0.08, s * 1.3 * pop, t, { dir: 1, mood: 'home', state: tongue > 0 ? 'swing' : 'idle', speed: 0, tongueTo: tongue > 0.05 ? tip : null });
     if (!d3) {
@@ -279,9 +282,9 @@ window.UI = (() => {
     if (tongue > 0 && !d3) { const tx = mx + (bxp - mx) * tongue, tyy = my + (byp - my) * tongue;
       g.lineCap = 'round'; g.beginPath(); g.moveTo(mx, my); g.lineTo(tx, tyy); g.strokeStyle = OL; g.lineWidth = 9 * u + 3; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 5 * u + 2; g.stroke();
       ball(g, tx, tyy, 7 * u + 2, 7 * u + 2, ['#ffd0e4', '#ff6fae', '#c23a78'], 2.4); }
-    if (!(cyc > 2.85 && cyc < 3.4)) bug(g, bxp, byp, 8 * u + 3, t);
+    if (pal2 || !(cyc > 2.85 && cyc < 3.4)) bug(g, bxp, byp, 8 * u + 3, t);
     else if (cyc < 3.2) { for (let j = 0; j < 5; j++) sparkle(g, bxp + Math.cos(j * 1.3) * 18, byp + Math.sin(j * 1.3) * 18, 6, 1 - (cyc - 2.85) / 0.35); }
-    if (cyc > 3.3 && cyc < 3.9) label(g, 'gulp!', ax + s * 0.5, ay - s * 0.6, 18 * u + 6, '#fff3b0');
+    if (cyc > 3.3 && cyc < 3.9) label(g, pal2 ? 'boost!' : 'gulp!', ax + s * 0.5, ay - s * 0.6, 18 * u + 6, '#fff3b0');
     // P1 / P2 tags under them
     tag(g, 'P1', ax, ay + s * 0.42, colOf(pk), u); tag(g, 'P2', bxx, byy + s * 0.42, colOf(ok), u);
   }
@@ -425,6 +428,63 @@ window.UI = (() => {
   }
 
 
+
+  // ---------- HOW TO PLAY: fullscreen on first launch, "?" on home reopens it ----------
+  const HT = { el: null, cv: null, g: null, open: false, t0: 0, step: 0 };
+  const STEPS = ['Drag down and back to aim', 'Let go: your tongue latches and slings you up', 'Grab your friend to leapfrog', 'Grab fruit, dodge birds and traps, beat the water!'];
+  function buildHowto() {
+    const q = document.createElement('button'); q.id = 'uiQ'; q.type = 'button'; q.textContent = '?'; q.setAttribute('aria-label', 'How to play'); q.hidden = true;
+    q.addEventListener('click', () => openHowto()); stopEv(q); document.body.appendChild(q); HT.q = q;
+    const el = document.createElement('div'); el.id = 'uiHowto'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'How to play');
+    el.innerHTML = '<canvas></canvas><div class="htCard"><div class="htDots"></div><p class="htLine"></p><button type="button" class="htGo">Got it!</button><button type="button" class="htSkip">skip</button></div>';
+    for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'keydown', 'keyup']) el.addEventListener(ev, e => e.stopPropagation());
+    el.querySelector('.htGo').addEventListener('click', closeHowto); el.querySelector('.htSkip').addEventListener('click', closeHowto);
+    document.body.appendChild(el); HT.el = el; HT.cv = el.querySelector('canvas'); HT.g = HT.cv.getContext('2d');
+    let seen = null; try { seen = localStorage.getItem('tt-howto'); } catch (e) { seen = '1'; }
+    if (!seen) openHowto();
+  }
+  function openHowto() { if (!HT.el) return; HT.open = true; HT.el.hidden = false; HT.t0 = performance.now() / 1000; }
+  function closeHowto() { HT.open = false; if (HT.el) HT.el.hidden = true; try { localStorage.setItem('tt-howto', '1'); } catch (e) {} }
+  function howtoFrame(t) {
+    if (HT.q) HT.q.hidden = !(screenState() === 'title') || HT.open;
+    if (!HT.open) return;
+    const c = HT.cv, d = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+    if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+    const g = HT.g; g.setTransform(d, 0, 0, d, 0, 0);
+    const sw = W, sh = H; W = w; H = h;
+    try {
+      jungle(g, t, 1);
+      g.fillStyle = 'rgba(43,26,18,.35)'; g.fillRect(0, 0, w, h);
+      const age = t - HT.t0, step = Math.floor(age / 2.6) % 4, k = age % 2.6 / 2.6;
+      if (step !== HT.step || !HT.line) { HT.step = step; HT.line = 1; HT.el.querySelector('.htLine').textContent = STEPS[step];
+        HT.el.querySelector('.htDots').innerHTML = STEPS.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join(''); }
+      const u = Math.min(w / 390, h / 844), cx = w / 2, cy = h * 0.4, s = 110 * u + 20;
+      title(g, 'HOW TO PLAY', cx, h * 0.1, Math.min(w * 0.12, 48), '#ffd23f', -0.03);
+      const leafX = cx + 70 * u, leafY = cy - 150 * u;
+      leafShape(g, leafX - 20, leafY, 0.2, 48 * u + 10, [LEAF[0], LEAF[1], LEAF[2]], 2.6);
+      if (step === 0) {
+        const px = cx - 40 * u, py = cy + 60 * u, pull = sm(Math.min(1, k * 1.6));
+        cham(g, px - pull * 14, py + pull * 10, s * (1 + pull * 0.08), pick, { dir: 1, mood: 'home', t });
+        g.setLineDash([6, 8]); g.lineDashOffset = -t * 30; g.beginPath(); g.moveTo(px + s * 0.4, py - s * 0.1); g.lineTo(leafX, leafY); g.strokeStyle = '#fff8e0'; g.lineWidth = 4; g.stroke(); g.setLineDash([]);
+        const fx = px + 40 * u - pull * 50 * u, fy = py + 100 * u + pull * 60 * u; flat(g, fx, fy, 22 * u + 6, 22 * u + 6, 'rgba(255,255,255,.5)'); g.beginPath(); g.arc(fx, fy, 22 * u + 6, 0, 7); g.strokeStyle = OL; g.lineWidth = 3; g.stroke();
+      } else if (step === 1) {
+        const q = sm(k), px = cx - 40 * u + (leafX - cx + 30 * u) * q, py = cy + 60 * u + (leafY - cy - 60 * u + 60 * u) * q - Math.sin(q * Math.PI) * 40 * u;
+        g.beginPath(); g.moveTo(px + s * 0.3, py - s * 0.1); g.lineTo(leafX, leafY); g.strokeStyle = OL; g.lineWidth = 10; g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 6; g.stroke();
+        cham(g, px, py, s, pick, { dir: 1, mood: 'win', t, rot: -0.4 * (1 - q) });
+      } else if (step === 2) {
+        const q = sm(k), ax = cx - 60 * u, ay = cy + 40 * u, bx = cx + 85 * u, byy = cy + 90 * u - q * 230 * u;
+        cham(g, ax, ay, s * 0.9, pick, { dir: 1, mood: 'home', t });
+        g.beginPath(); g.moveTo(ax + s * 0.35, ay - s * 0.08); g.lineTo(bx - s * 0.2, byy); g.strokeStyle = OL; g.lineWidth = 9; g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#ff6fae'; g.lineWidth = 5; g.stroke();
+        cham(g, bx, byy, s * 0.9, pick === 1 ? 0 : 1, { dir: -1, mood: 'win', t, rot: q * 0.6 });
+      } else {
+        const wy = h * 0.62 - k * 40 * u; const wg = g.createLinearGradient(0, wy, 0, h); wg.addColorStop(0, 'rgba(80,180,230,.9)'); wg.addColorStop(1, 'rgba(30,90,160,.95)');
+        g.fillStyle = wg; g.beginPath(); g.moveTo(0, wy); for (let x = 0; x <= w; x += 20) g.lineTo(x, wy + Math.sin(x / 30 + t * 3) * 5); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+        bug(g, cx - 90 * u, cy - 40 * u, 12 * u + 4, t); bug(g, cx + 100 * u, cy + 10 * u, 12 * u + 4, t + 1);
+        cham(g, cx, cy + 40 * u - k * 120 * u, s, pick, { dir: 1, mood: 'win', t, rot: -0.3 });
+      }
+    } catch (e) {} finally { W = sw; H = sh; }
+  }
+
   // ---------- 3D layer: own THREE renderer on #ui3d (between #uiBg and the screens), CHAM.build chameleon. 2D art stays as fallback. ----------
   const R3 = { c: null, r: null, scene: null, cam: null, g: null, k: -1, failed: false, on: false, mode: '' };
   function w3() { try { const C = window.CLAY, W = C && C.W3; return W && W.ok && W.THREE ? W : null; } catch (e) { return null; } }
@@ -548,7 +608,7 @@ window.UI = (() => {
     for (let i = 0; i < 6; i++) { const ly = h * (0.4 + i * 0.06), lx = ((t * 600 + i * 173) % (w * 1.6)) - w * 0.3; g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx - 80 * u, ly + 30 * u); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.stroke(); }
     // soaring chameleon: arcs up across the sky, body tilted, tongue flapping behind
     const s = Math.min(w * 0.42, h * 0.24), pop = backOut((age - 0.1) / 0.5), fx = w * 0.56 + Math.sin(t * 0.9) * w * 0.06, fy = h * 0.56 + Math.sin(t * 1.8) * 10 * u - (1 - Math.min(1, age / 0.6)) * h * 0.4;
-    const k2 = k === 1 ? 0 : 1, fx2 = fx - s * 0.75, fy2 = fy + s * 0.55 + Math.sin(t * 1.8 + 1.2) * 8 * u;
+    const k2 = k === 1 ? 0 : 1, fx2 = fx - s * 0.85, fy2 = fy - s * 0.42 + Math.sin(t * 1.8 + 1.2) * 8 * u;
     if (!split3d && cham3d('win2', k2, fx2, fy2, s * Math.max(0.01, pop) * 1.05, t + 0.7, { mood: 'win', rz: 0.3 + Math.sin(t * 1.8 + 1) * 0.06 })) {}
     else cham(g, fx2, fy2, s * 0.85 * Math.max(0.01, pop), k2, { dir: 1, mood: 'win', t: t + 0.7, rot: -0.3, legLift: 1 });
     if (!split3d && cham3d('win', k, fx, fy, s * Math.max(0.01, pop) * 1.25, t, { mood: 'win', rz: 0.25 + Math.sin(t * 1.8) * 0.06 })) {
@@ -579,5 +639,5 @@ window.UI = (() => {
   }
 
   if (document.body) setup(); else addEventListener('DOMContentLoaded', setup);
-  return { get col() { return pick; }, cols: () => cols().slice(), version: 1 };
+  return { get howtoOpen() { return HT.open; }, openHowto: () => openHowto(), get col() { return pick; }, cols: () => cols().slice(), version: 1 };
 })();

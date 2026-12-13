@@ -570,6 +570,7 @@
     var tv = s.tongue && isFinite(s.tongue.x) && isFinite(s.tongue.y) ? s.tongue : null;
     if (st === 'dead') tv = null;
     var A = tv ? [dir * tv.x / SZ, tv.y / SZ, dir * (tv.z || 0) / SZ] : null;
+    if (A) { var al = Math.hypot(A[0], A[1]); if (al > 0.6) { A[0] -= A[0] / al * 0.18; A[1] -= A[1] / al * 0.18; } A[2] += 0.12; } // tip sits on the surface (leaf or buddy), a little toward the camera
     if (!!A !== S.tOn) { S.tOn = !!A; S.tSince = t; S.stuck = false; }
     var load = typeof s.load === 'number' && isFinite(s.load) ? Math.max(0, Math.min(1, s.load)) : 0;
     if (st !== S.prev) { if (st === 'fly' && (S.prev === 'swing' || (S.load || 0) > 0.15)) kick(ch, 'torso', [1.6 + 0.3 * (S.load || 0), 0.66 - 0.1 * (S.load || 0), 0.66 - 0.1 * (S.load || 0)]); S.prev = st; S.since = t; }
@@ -617,6 +618,7 @@
       curl = Math.min(1.25, curl + 0.35 * load); for (var ln in legs) legs[ln] += (ln.charAt(1) === 'F' ? -0.7 : 0.7) * load;
       jaw = -0.12 * load; la = A ? [A[0], A[1]] : [0.3, 1];
     }
+    if (mood === 'home') { jaw = -0.16 - 0.1 * glance; if (glance > 0.05) legs.lFN = 2.3 + 0.45 * Math.sin(t * 14); } // friendly grin + wave at the buddy
     for (var n in legs) P(n, { rot: [0, 0, legs[n]], k: lk, z: 0.3 });
     P('jaw', { rot: [0, 0, jaw], k: 260, z: 0.4 });
     for (var i = 0; i < NT; i++) P('t' + i, { rot: [curl * 0.16 + 0.05 * Math.sin(t * 2 - i), 0.12 * Math.sin(t * 2.5 - i * 0.7) * (st === 'fly' ? 2 : 1), curl * (0.42 + 0.2 * i) + (st === 'fly' ? 0.25 * Math.sin(t * 9 - i * 0.9) : 0.06 * Math.sin(t * 3 - i * 0.6)) + (st === 'swing' ? -0.25 * (+s.ang || 0) * dir : 0)], k: 150 - i * 12, z: 0.3 });
@@ -642,7 +644,7 @@
       if (splat && !S.stuck) { S.stuck = true; kick(ch, 'torso', [0.66, 1.38, 1.38]); } }
     else if (S.lastA && tAge < 0.12 && st !== 'dead') { var r2 = 1 - tAge / 0.12; B = [M.x + (S.lastA[0] - M.x) * r2 * r2, M.y + (S.lastA[1] - M.y) * r2 * r2, M.z + (S.lastA[2] - M.z) * r2 * r2]; wob = 0; snapT = true; }
     else if (st === 'dead') { B = [M.x + 0.15 + 0.08 * Math.sin(t * 6), M.y - 0.45, M.z + 0.05]; wob = 0.08; }
-    else if (mood === 'win') { B = [M.x - 0.9, M.y + 0.15, M.z + 0.1]; wob = 0.12; flap = true; }
+    else if (mood === 'win') { B = [M.x - 0.35, M.y + 0.75 + 0.08 * Math.sin(t * 5), M.z + 0.4]; wob = 0.18; flap = true; }
     else if (st === 'idle') { var fl = (t + g.userData.k * 0.9) % (mood === 'home' ? 3.2 : 4.6); if (mood === 'home' && fl < 0.35) rot += 0.5 * Math.sin(fl / 0.35 * Math.PI); if (fl < 0.35) { var ee = Math.sin(fl / 0.35 * Math.PI); var fd = [Math.cos(rot), Math.sin(rot)]; B = [M.x + fd[0] * 0.45 * ee, M.y + fd[1] * 0.45 * ee - 0.03, M.z]; wob = 0.05; } }
     if (B) {
       var dx = B[0] - M.x, dy = B[1] - M.y, dzz = B[2] - M.z, L = Math.hypot(dx, dy, dzz) || 1e-3, px = -dy / L, py = dx / L;
@@ -653,7 +655,7 @@
         S.q.setFromUnitVectors(S.ux, S.d); S.e.setFromQuaternion(S.q, 'YXZ');
         var tw = th * (1.15 - sg * 0.055); setB(ch, 'tg' + sg, [S.e.x, S.e.y, S.e.z], [ll * 1.1, tw, tw], [a0[0], a0[1], a0[2]]); }
       if (splat) { var sq = 1.15 + 0.5 * Math.exp(-(tAge - 0.08) * 9) * Math.cos((tAge - 0.08) * 30); setB(ch, 'tip', [0, 0, 0], [sq, sq, 1], B); }
-      else setB(ch, 'tip', [0, 0, 0], flap || st === 'dead' ? [0.5, 0.5, 0.8] : [0.6, 0.6, 0.6], B);
+      else setB(ch, 'tip', [0, 0, 0], flap || st === 'dead' ? [0.5, 0.5, 0.8] : [0.6, 0.6, 0.6], pts[NG]);
     } else { for (var h = 0; h < NG; h++) setB(ch, 'tg' + h, [0, 0, 0], [0.001, 0.001, 0.001], [M.x, M.y, M.z]); setB(ch, 'tip', [0, 0, 0], [0.001, 0.001, 0.001], [M.x, M.y, M.z]); }
     return true;
   }
