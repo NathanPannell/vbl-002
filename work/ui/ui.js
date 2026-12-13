@@ -491,7 +491,7 @@ window.UI = (() => {
       } else {
         const wy = h * 0.62 - k * 40 * u; const wg = g.createLinearGradient(0, wy, 0, h); wg.addColorStop(0, 'rgba(80,180,230,.9)'); wg.addColorStop(1, 'rgba(30,90,160,.95)');
         g.fillStyle = wg; g.beginPath(); g.moveTo(0, wy); for (let x = 0; x <= w; x += 20) g.lineTo(x, wy + Math.sin(x / 30 + t * 3) * 5); g.lineTo(w, h); g.lineTo(0, h); g.fill();
-        bug(g, cx - 90 * u, cy - 40 * u, 12 * u + 4, t); bug(g, cx + 100 * u, cy + 10 * u, 12 * u + 4, t + 1);
+        cham(g, cx - 70 * u, cy + 90 * u - k * 120 * u, s * 0.85, 1, { dir: 1, mood: 'win', t: t + 0.5, rot: -0.3 });
         cham(g, cx, cy + 40 * u - k * 120 * u, s, pick, { dir: 1, mood: 'win', t, rot: -0.3 });
       }
     } catch (e) {} finally { W = sw; H = sh; }
