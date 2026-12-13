@@ -4,25 +4,26 @@
 
 Every asset is a plain script (no import/export) defining one global, loaded from `assets.js`. The game calls it only via `asset('NAME', 'fn', ...)`; missing or throwing = placeholder. Every call below must exist from v0.
 
-## Game facts
+## Game facts (3D, switched at 26:00)
 
-- **2D canvas**, portrait phone (390x844 reference). Layout unit `U = min(W/80, H/100)` (about 4.9 px on a phone). Draw with the global `ctx` (CanvasRenderingContext2D); the game has already translated to the world camera, so draw at the screen x, y you're given.
-- **World:** x in [-40, 40] U across, y grows UPWARD in the world, but every draw call gets SCREEN coords (sx, sy in px) and a size in px.
-- **Chameleon:** body ~6 U long (~30 px). `dir` = +1 facing right, -1 left. `ang` = swing angle in radians (0 = hanging straight down from the tongue).
-- **Ghost:** the opponent is drawn with `ctx.globalAlpha = 0.45` already set; don't reset alpha.
+- **three.js via the world3d pack (`W3`)** + clay3d (`CLAY`) like SWINGSHOT. Look: `W3.look('clay')` + `W3.lit()`, glossy candy/toy materials.
+- **World (3D units):** the tree is a vertical plane at z = 0. x across [-8, 8], y UP from 0 (ground) to 104 (canopy top / sky burst). Anchors (leaves) sit at z = 0. Zones: trunk y 0-34, branches 34-70 (birds), canopy 70-104 (flytraps), sky above 104 = win.
+- **Camera:** perspective, in front of the tree (+z), angled 3/4 (yaw ~0.3) and a little below, following the leader's height; both chameleons in one scene.
+- **Chameleon:** ~1.2 units nose to tail, faces +x at rotation.y = 0 (game sets `g.rotation.y` for dir); body pivot at its centre. Two players: k = 0 (P1 green), k = 1 (CPU / P2 pink).
+- **Budget:** chameleon <= 20k tris, whole scene <= 300k.
 
 ## Assets
 
 | Global | File | Calls (all must exist from v0) | Notes |
 |---|---|---|---|
-| `CHAM` | cham.js | `draw(sx, sy, size, { k, dir, ang, state, t, glow, tongueTo })` | k = colour index 0..5; `CHAM.cols[k]` hex; state: 'idle','swing','fly','dead'; glow = chain bonus on (orange aura); tongueTo = [sx, sy] or null (draw the tongue from mouth to there); speed 0..1; cause 'fall'|'trap'|'bird' when state is 'dead' |
-| `WORLD` | world.js | `backdrop(camY, zone, t)` · `leaf(sx, sy, size, { t, grabbed })` · `bird(sx, sy, size, { t, dir })` · `trap(sx, sy, size, { t, open })` · `bug(sx, sy, size, { t })` · `flower(sx, sy, size, { t })` · `branch(x1, y1, x2, y2, w)` | zone 0 trunk, 1 branches, 2 canopy (fractional while blending); backdrop paints the full screen incl. the trunk |
-| `MUSIC` | music.js | `init(ctx, dest, { muted })` · `start(seed)` · `stop()` · `intensity(0..1)` · `sfx.<name>()` | sfx: thwip, grab, fling, chain, bug, squawk, chomp, fall, win, lose, countdown |
-| `UI` | ui.js + ui.css | reads `window.__game`; needs `THEME.customUI = true` | home, lobby (QR + 4-letter code), death card, WIN, LOSE |
+| `CHAM` | cham.js | `build(W3, CLAY, k) → Group` · `pose(g, { t, state, dir, ang, speed, glow, cause, tongue })` | state: 'idle','swing','fly','dead'; ang = swing angle rad (0 = hanging under the anchor); speed 0..1; glow = chain bonus; cause 'fall','trap','bird' when dead; tongue = {x, y, z} local-space mouth-to-anchor vector or null (draw the tongue yourself, or return false and the game draws a pink tube) |
+| `WORLD` | world.js | `build(W3, CLAY, { top: 104 }) → Group` (trunk, bark, branches, canopy dressing, sky) · `anchor(W3, CLAY) → Group` (a grabbable leaf/knob, ~0.6 units) · `bird(W3, CLAY) → Group` · `trap(W3, CLAY) → Group` (venus flytrap) · `bug(W3, CLAY) → Group` · `pose(g, kind, { t, open, grabbed, dir })` · `update(t, camY)` | kind: 'anchor','bird','trap','bug'. Game positions every Group; WORLD only animates it. |
+| `MUSIC` | music.js | `init(ctx, dest, { muted })` · `start(seed)` · `stop()` · `intensity(0..1)` · `sfx.<name>()` | sfx: thwip, grab, bonk, fling, chain, bug, squawk, chomp, fall, win, lose, countdown |
+| `UI` | ui.js + ui.css | reads `window.__game`; needs `THEME.customUI = true` | home (name "Tongue Twister", two chameleons, Play vs CPU), death card, WIN, LOSE |
 
 ## Actions the game sends
 
 | Asset | Action | When | Params |
 |---|---|---|---|
-| UI | `window.__game.death` | on each death | `{ cause: 'fall'|'trap'|'bird', lives: 0..3, t }` |
-| UI | `window.__game.result` | round end | `{ win: bool, why: 'flower'|'higher'|'out', me, them }` |
+| UI | `window.__game.death` | each death | `{ cause: 'fall'|'trap'|'bird', lives, t }` |
+| UI | `window.__game.result` | round end | `{ win, why: 'sky'|'higher'|'out', me, them }` |

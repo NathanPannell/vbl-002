@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap">
+<style>html,body{margin:0;height:100%;background:#335;overflow:hidden}#c{position:fixed;inset:0;width:100%;height:100%;background:#5fbf7a}
+#scr{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:70px 20px 26px}#acts{display:flex}</style>
+<link rel="stylesheet" href="ui.css"></head><body class="uk ui-arcade">
+<canvas id="c"></canvas><div id="scr"><div id="sx"><h1 class="logo">x</h1></div><div id="sn"></div><div id="acts"><button id="play" class="btn"></button></div><p id="st"></p></div>
+<script src="../../world.js"></script><script src="../../cham.js"></script>
+<script>
+const q = new URLSearchParams(location.search), S = q.get('s') || 'title';
+const pl = [{ k: +(q.get('k')||0), maxY: 412, lives: 2 }]; if (q.get('two')) pl.push({ k: 1, maxY: 380, lives: 1 });
+window.__game = { state: S === 'death' ? 'play' : S, players: pl, t: 3, result: { win: q.get('win') === '1', why: q.get('why') || 'sky', me: 412, them: 380 } };
+document.getElementById('play').textContent = S === 'over' ? 'Play again' : 'Play';
+if (S !== 'title' && S !== 'over') document.getElementById('scr').hidden = true;
+if (S === 'death') setTimeout(() => { __game.death = { cause: q.get('cause') || 'fall', lives: +(q.get('lives') ?? 2), t: 3 }; }, 300);
+</script>
+<script src="ui.js"></script></body></html>
