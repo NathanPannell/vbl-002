@@ -250,7 +250,7 @@
     var k = num(o.k, 0) | 0, dir = o.dir < 0 ? -1 : 1, ang = num(o.ang, 0), state = o.state || 'idle';
     var t = num(o.t, now()), rt = now();
     var ghost = g.globalAlpha < 0.99;
-    var key = k + (ghost ? 'g' : 'm');
+    var key = (o.id != null ? o.id : '') + ':' + k + (ghost ? 'g' : 'm');
     var m = mem[key] || (mem[key] = { state: state, since: rt, last: rt, curl: 1, tongueOn: false, tongueSince: rt, spin: 0 });
     var dt = clamp(rt - m.last, 0, 0.1); m.last = rt;
     if (m.state !== state) { m.prev = m.state; m.state = state; m.since = rt; }
