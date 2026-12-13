@@ -1,0 +1,47 @@
+<!doctype html><meta charset=utf-8><body><script>
+const Q = new URLSearchParams(location.search), SECS = +Q.get('secs'), SR = 44100;
+const log = s => fetch('/log', { method: 'POST', body: s });
+const db = x => 20 * Math.log10(Math.max(1e-9, x));
+function wav(buf){ const ch = buf.numberOfChannels, n = buf.length, ab = new ArrayBuffer(44 + n * ch * 2), v = new DataView(ab);
+  const S = (o, s) => { for(let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  S(0,'RIFF'); v.setUint32(4, 36 + n*ch*2, true); S(8,'WAVE'); S(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,ch,true); v.setUint32(24,buf.sampleRate,true); v.setUint32(28,buf.sampleRate*ch*2,true); v.setUint16(32,ch*2,true); v.setUint16(34,16,true); S(36,'data'); v.setUint32(40,n*ch*2,true);
+  const d = [...Array(ch)].map((_, c) => buf.getChannelData(c)); let o = 44; for(let i = 0; i < n; i++) for(let c = 0; c < ch; c++){ const x = Math.max(-1, Math.min(1, d[c][i])); v.setInt16(o, x < 0 ? x*32768 : x*32767, true); o += 2; } return ab; }
+function stats(buf, a = 0, b = buf.length / SR){ const d0 = buf.getChannelData(0), d1 = buf.getChannelData(1); let pk = 0, s = 0, n = 0; for(let i = a*SR|0; i < Math.min(buf.length, b*SR); i++){ const x = Math.max(Math.abs(d0[i]), Math.abs(d1[i])); if(x > pk) pk = x; s += (d0[i]*d0[i] + d1[i]*d1[i]) / 2; n++; } return { peak: db(pk), rms: db(Math.sqrt(s / Math.max(1, n))) }; }
+function st(buf, win){ const d = buf.getChannelData(0), L = win*SR|0, r = []; for(let s = 0; s + L <= buf.length; s += L){ let q = 0; for(let i = s; i < s+L; i++) q += d[i]*d[i]; r.push(db(Math.sqrt(q/L))); } return r; }
+function hf(buf){ // crude: energy of first difference vs signal (proxy for brightness)
+  const d = buf.getChannelData(0); let a = 0, b = 0; for(let i = 1; i < d.length; i++){ const x = d[i] - d[i-1]; a += x*x; b += d[i]*d[i]; } return 100 * a / Math.max(1e-9, b); }
+async function load(){ const s = await (await fetch('/' + Q.get('file'))).text(); return s; }
+async function render(secs, plan, { music = true } = {}){
+  const src = await load(); delete window.MUSIC; (0, eval)(src);
+  const C = new OfflineAudioContext(2, secs * SR, SR); MUSIC.init(C, C.destination, { muted: false, manual: true });
+  const map = []; let lastW = '';
+  for(let t = 0.05; t < secs; t += 0.05){ const tt = t; C.suspend(tt).then(() => { plan(tt); MUSIC._tick(); const w = MUSIC._where().split(':')[0]; if(w !== lastW){ lastW = w; map.push([tt, w]); } C.resume(); }); }
+  if(music) MUSIC.start(7); else MUSIC._tick();
+  if(!music) { MUSIC._stopAmb(); }
+  const buf = await C.startRendering(); return { buf, map };
+}
+const NAMES = ['inrange','shoot','grab','release','miss','fruit0','fruit1','fruit2','fruit3','crocwarn','croc','bird','hit','splash','jump','boing','near','bonk','ready','swingshot'];
+(async () => {
+  try {
+  const ramp = t => Math.min(1, t / (SECS * 0.75));
+  // 1) music + ambience alone with a speed ramp
+  const m = await render(SECS, t => MUSIC.speed(ramp(t)));
+  const s = stats(m.buf), sts = st(m.buf, 0.4).filter(x => x > -70).sort((a, b) => a - b), med = sts[sts.length >> 1];
+  await fetch('/save?name=music.wav', { method: 'POST', body: wav(m.buf) });
+  let txt = `MUSIC ${SECS}s: peak ${s.peak.toFixed(1)} rms ${s.rms.toFixed(1)} st400 median ${med.toFixed(1)} max ${sts[sts.length-1].toFixed(1)} diffE% ${hf(m.buf).toFixed(2)}\n`;
+  m.map.forEach(([t, w], i) => { const e = (m.map[i+1] || [SECS])[0], q = stats(m.buf, t, e); txt += `  ${t.toFixed(1).padStart(6)}s ${w.padEnd(6)} spd ${ramp(t).toFixed(2)} rms ${q.rms.toFixed(1)} peak ${q.peak.toFixed(1)}\n`; });
+  await log(txt);
+  // 2) each sfx alone
+  txt = 'SFX alone: name peak / st100max  (vs music st400 median ' + med.toFixed(1) + ')\n';
+  for(const n of NAMES){ const r = await render(2, t => { if(Math.abs(t - 0.2) < 0.026) { MUSIC.speed(0.6); MUSIC.play(n); } }, { music: false });
+    const a = stats(r.buf), b = st(r.buf, 0.1).sort((x, y) => y - x)[0]; txt += `  ${n.padEnd(9)} ${a.peak.toFixed(1)} / ${b.toFixed(1)}  over ${(b - med).toFixed(1)}\n`;
+    await fetch('/save?name=sfx_' + n + '.wav', { method: 'POST', body: wav(r.buf) }); }
+  await log(txt);
+  // 3) mix: sfx over the music at full speed
+  const mix = await render(40, t => { MUSIC.speed(0.9); const i = Math.round(t / 0.05); if(i % 40 === 0) MUSIC.play(NAMES[(i / 40) % NAMES.length]); });
+  const ms = stats(mix.buf); await fetch('/save?name=mix.wav', { method: 'POST', body: wav(mix.buf) });
+  await log(`MIX 40s: peak ${ms.peak.toFixed(1)} rms ${ms.rms.toFixed(1)}`);
+  } catch(e){ await log('ERR ' + e.stack); }
+  fetch('/done', { method: 'POST' });
+})();
+</script>
